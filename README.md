@@ -15,7 +15,9 @@ Sorteo de amigo secreto gratis, desde el celular, sin instalar nada y sin regist
 - **El sorteo forma un solo círculo:** nadie se regala a sí mismo y no quedan dos personas regalándose entre sí. Se puede marcar parejas que no deben tocarse.
 - **Si cerrás la página**, el sorteo queda guardado en tu navegador para que puedas reenviar links.
 
-Todo está en un solo archivo, `index.html`, publicado con GitHub Pages.
+El sorteo está en un solo archivo, `index.html`, publicado con GitHub Pages. En `seguridad.html` está la explicación para el público, en lenguaje simple.
+
+La página tiene una política de seguridad de contenido (`default-src 'none'`), así que el navegador no la deja conectarse por detrás con ningún sitio ni cargar nada de afuera.
 
 ## Licencia
 

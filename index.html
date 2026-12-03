@@ -2,6 +2,8 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
+<!-- Seguridad: la página no puede cargar nada de afuera ni mandar datos a ningún servidor. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Amigo secreto 🎁</title>
 <meta name="description" content="Sorteo de amigo secreto gratis: cada persona recibe por WhatsApp un link que solo le muestra a quién le regala.">
@@ -97,7 +99,12 @@
   dialog h2 { font-size: 1.3rem; margin-bottom: 8px; }
   dialog .fila-botones { justify-content: flex-end; margin-top: 18px; }
 
-  footer.pie { color: var(--tenue); font-size: .82rem; text-align: center; padding: 18px 0 0; }
+  footer.pie { color: var(--tenue); font-size: .88rem; text-align: center; padding: 18px 0 0; display: flex; flex-direction: column; gap: 10px; align-items: center; }
+  footer.pie .enlaces { display: flex; gap: 18px; flex-wrap: wrap; justify-content: center; }
+  .pasos-uso { margin: 12px 0 0; padding-left: 0; list-style: none; counter-reset: uso; }
+  .pasos-uso li { counter-increment: uso; display: flex; gap: 12px; align-items: flex-start; margin-bottom: 10px; }
+  .pasos-uso li::before { content: counter(uso); flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--verde-claro); color: var(--verde); font-weight: 700; font-size: .85rem; display: grid; place-items: center; margin-top: 1px; }
+  .bienvenida-nota { background: var(--verde-claro); border-radius: 10px; padding: 10px 12px; font-size: .9rem; color: #123d2c; margin-top: 6px; }
 
   /* ───── Página de cada participante ───── */
   .revelar { text-align: center; padding: 18px 4px 10px; }
@@ -607,14 +614,42 @@ function confeti() {
 function arrancar() {
   const m = location.hash.match(/^#v=([\w-]+\.[\w-]+)/);
   if (m) {
-    $('#pie').innerHTML = `<a href="${esc(location.origin + location.pathname)}">¿Querés organizar tu propio sorteo? Es gratis →</a>`;
+    $('#pie').innerHTML = `<a href="${esc(location.origin + location.pathname)}">¿Querés organizar tu propio sorteo? Es gratis →</a>
+      <span class="enlaces"><a href="seguridad.html">🔒 ¿Es segura esta página?</a></span>`;
     return pintarRevelacion(m[1]);
   }
   if (!window.crypto?.subtle) {
     $('#app').innerHTML = '<div class="aviso error">Este navegador no permite hacer el sorteo de forma segura. Abrí la página desde Chrome, Safari o Firefox actualizados.</div>';
     return;
   }
+  $('#pie').innerHTML = '<span class="enlaces"><button class="enlace" id="como">❓ Cómo se usa</button><a href="seguridad.html">🔒 ¿Es segura esta página?</a></span>';
+  $('#como').onclick = mostrarBienvenida;
   if (E.sorteo) pintarEnvios(); else pintarFormulario();
+  if (!yaVioLaBienvenida()) mostrarBienvenida();
+}
+
+// ════════════════════ bienvenida (solo la primera vez) ════════════════════
+const CLAVE_BIENVENIDA = 'amigo-secreto:bienvenida-vista';
+
+function yaVioLaBienvenida() {
+  try { return localStorage.getItem(CLAVE_BIENVENIDA) === '1'; } catch { return false; }
+}
+
+function mostrarBienvenida() {
+  dialogo(`
+    <h2>👋 ¡Hola! Así se usa</h2>
+    <ol class="pasos-uso">
+      <li><span>Escribí los nombres de quienes participan. El número de WhatsApp es opcional.</span></li>
+      <li><span>Tocá <strong>Sortear</strong>.</span></li>
+      <li><span>Mandale a cada uno su link con el botón verde de WhatsApp.</span></li>
+      <li><span>Cada persona abre su link y ve <strong>solo</strong> a quién le regala. Ni vos te enterás.</span></li>
+    </ol>
+    <p class="bienvenida-nota">🔒 El sorteo se hace en tu celular: los nombres no se mandan a ningún servidor. <a href="seguridad.html">Más detalles</a></p>
+    <div class="fila-botones"><button class="btn primario" data-cerrar autofocus>Empezar</button></div>`);
+  // Al cerrarla de cualquier forma (botón, Esc o tocando afuera) no vuelve a aparecer sola.
+  $('#dialogo').addEventListener('close', () => {
+    try { localStorage.setItem(CLAVE_BIENVENIDA, '1'); } catch {}
+  }, { once: true });
 }
 window.addEventListener('hashchange', () => location.reload());
 arrancar();

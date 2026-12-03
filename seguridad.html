@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<!-- Igual que la página del sorteo: no puede cargar nada de afuera ni mandar datos a ningún servidor. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>¿Es segura esta página? · Amigo secreto</title>
+<meta name="description" content="Cómo funciona el sorteo de amigo secreto y por qué los nombres y resultados no se guardan en ningún servidor.">
+<meta name="theme-color" content="#1d5a42">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔒</text></svg>">
+<style>
+  :root {
+    --fondo: #f4eee3; --papel: #fffdf8; --tinta: #1c2620; --suave: #5b6860; --tenue: #8a958e; --linea: #e3dac8;
+    --verde: #1d5a42; --verde-claro: #e2eee7; --rojo: #a5302a; --oro-claro: #f7edd6;
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--fondo); -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; color: var(--tinta);
+    font: 17px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    border-top: 6px solid transparent;
+    border-image: repeating-linear-gradient(90deg, var(--rojo) 0 28px, var(--fondo) 28px 36px, var(--verde) 36px 64px, var(--fondo) 64px 72px) 6;
+  }
+  .contenedor { max-width: 680px; margin: 0 auto; padding: 0 18px calc(40px + env(safe-area-inset-bottom)); }
+  h1, h2 { font-family: var(--serif); font-weight: 600; letter-spacing: -0.01em; }
+  h1 { font-size: 2rem; line-height: 1.15; margin: 8px 0 6px; }
+  h2 { font-size: 1.25rem; margin: 0 0 6px; }
+  p { margin: 0 0 10px; }
+  p:last-child { margin-bottom: 0; }
+  a { color: var(--verde); }
+  :focus-visible { outline: 3px solid color-mix(in srgb, var(--verde) 55%, transparent); outline-offset: 2px; }
+
+  .volver { display: inline-block; margin: 20px 0 6px; font-size: .95rem; }
+  .intro { color: var(--suave); font-size: 1.05rem; }
+
+  .resumen { background: var(--verde-claro); border: 1px solid #bcd8c8; border-radius: 14px; padding: 18px 20px; margin: 22px 0; }
+  .resumen h2 { color: #123d2c; }
+  .resumen ul { list-style: none; padding: 0; margin: 8px 0 0; }
+  .resumen li { padding: 5px 0 5px 32px; position: relative; }
+  .resumen li::before { content: "✓"; position: absolute; left: 0; top: 5px; width: 22px; height: 22px; border-radius: 50%; background: var(--verde); color: #fff; font-size: .8rem; font-weight: 700; display: grid; place-items: center; }
+
+  .pregunta { background: var(--papel); border: 1px solid var(--linea); border-radius: 14px; padding: 18px 20px; margin-bottom: 12px; }
+  .pregunta .icono { font-size: 1.6rem; float: right; margin: -2px 0 0 10px; }
+  .ojo { background: var(--oro-claro); border: 1px solid #ead39c; color: #5e430a; border-radius: 10px; padding: 10px 14px; margin-top: 10px; font-size: .95rem; }
+
+  .sobre { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; margin: 14px 0 6px; font-size: .9rem; color: var(--suave); text-align: center; }
+  .sobre .paso { background: #fff; border: 1px solid var(--linea); border-radius: 12px; padding: 10px 12px; min-width: 120px; }
+  .sobre .paso b { display: block; font-size: 1.5rem; }
+  .sobre .flecha { color: var(--tenue); }
+
+  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 10px; border: 1px solid var(--linea); background: #fff; cursor: pointer; font: inherit; font-weight: 500; color: var(--rojo); min-height: 44px; margin-top: 6px; }
+  .btn:hover { border-color: var(--rojo); }
+  .listo { color: var(--verde); font-weight: 500; margin-top: 8px; }
+
+  details.tecnico { background: var(--papel); border: 1px dashed var(--linea); border-radius: 14px; padding: 14px 20px; margin-top: 22px; font-size: .93rem; }
+  details.tecnico summary { cursor: pointer; font-weight: 600; }
+  details.tecnico ul { padding-left: 20px; margin: 10px 0 0; }
+  details.tecnico li { margin-bottom: 8px; }
+  code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .88em; background: #00000008; padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+
+  @media (max-width: 520px) {
+    .sobre { flex-direction: column; gap: 4px; }
+    .sobre .paso { width: 100%; display: flex; align-items: center; gap: 12px; text-align: left; }
+    .sobre .paso b { font-size: 1.3rem; }
+    .sobre .flecha { transform: rotate(90deg); }
+  }
+  footer { text-align: center; color: var(--tenue); font-size: .88rem; margin-top: 26px; }
+</style>
+</head>
+<body>
+<div class="contenedor">
+  <a class="volver" href="./" id="volver">← Volver</a>
+
+  <h1>🔒 ¿Es segura esta página?</h1>
+  <p class="intro">Sí. Acá te explicamos, sin palabras raras, qué pasa con los nombres y los resultados cuando usás este sorteo.</p>
+
+  <section class="resumen">
+    <h2>En pocas palabras</h2>
+    <ul>
+      <li>No hay que registrarse ni crear una cuenta.</li>
+      <li>El sorteo se hace en tu propio celular, no en internet.</li>
+      <li>Los nombres y los resultados no se mandan a ningún servidor.</li>
+      <li>Nadie más puede ver tus sorteos, tampoco quien hizo esta página.</li>
+      <li>No hay publicidad, ni cookies, ni nada que te siga.</li>
+    </ul>
+  </section>
+
+  <section class="pregunta">
+    <span class="icono" aria-hidden="true">📱</span>
+    <h2>¿Dónde se hace el sorteo?</h2>
+    <p>En tu celular o computadora. La página es como una calculadora: una vez que se abre, hace todo por su cuenta, sin mandarle nada a nadie.</p>
+    <p>Además, la página tiene una regla que le impide al navegador conectarse por detrás con otros sitios. Lo único que abre son los links de WhatsApp, y solo cuando vos tocás el botón.</p>
+  </section>
+
+  <section class="pregunta">
+    <span class="icono" aria-hidden="true">✉️</span>
+    <h2>¿Cómo le llega su resultado a cada persona?</h2>
+    <p>Cada persona recibe un link distinto. Su resultado va <strong>dentro del link, escrito en clave</strong>, como una carta en un sobre cerrado que solo se abre en el celular de quien lo toca.</p>
+    <div class="sobre" aria-hidden="true">
+      <div class="paso"><b>📱</b>Tu celular hace el sorteo</div>
+      <span class="flecha">→</span>
+      <div class="paso"><b>✉️</b>El resultado viaja en clave dentro del link</div>
+      <span class="flecha">→</span>
+      <div class="paso"><b>🎁</b>Se abre en el celular de esa persona</div>
+    </div>
+    <p>La parte del link que tiene el resultado (lo que va después del <code>#</code>) nunca se manda a internet: los navegadores la guardan para ellos. Por eso el resultado no queda en ningún servidor.</p>
+  </section>
+
+  <section class="pregunta">
+    <span class="icono" aria-hidden="true">👀</span>
+    <h2>¿Quién puede ver mi resultado?</h2>
+    <p>Solo quien tenga <strong>tu</strong> link. El mensaje de WhatsApp no dice a quién le regalás: solo trae el link.</p>
+    <div class="ojo">⚠️ <strong>Tu link es como una llave.</strong> No lo reenvíes ni se lo muestres a nadie. Quien organiza también podría abrir los links de los demás, así que el secreto depende de que no lo haga. La página nunca le muestra los resultados por su cuenta.</div>
+  </section>
+
+  <section class="pregunta">
+    <span class="icono" aria-hidden="true">💾</span>
+    <h2>¿Queda algo guardado?</h2>
+    <p><strong>En internet, nada.</strong> En el celular de quien organiza queda una copia del último sorteo, para poder reenviarle el link a alguien que lo pierda. Esa copia está solo en ese celular, y se borra cuando se hace un sorteo nuevo o con este botón:</p>
+    <button class="btn" id="borrar">🗑️ Borrar los datos de este celular</button>
+    <p class="listo" id="borrado" hidden>✓ Listo, se borró todo lo que la página guardó en este celular.</p>
+    <p style="margin-top:12px">Si abriste un link para ver tu resultado, la página no guarda nada. El link queda en tu chat de WhatsApp y en el historial del navegador, como cualquier link.</p>
+  </section>
+
+  <section class="pregunta">
+    <span class="icono" aria-hidden="true">🌐</span>
+    <h2>¿Y GitHub y WhatsApp?</h2>
+    <p><strong>GitHub</strong> es donde está alojada la página, como una vitrina. Igual que cualquier sitio web, sabe que alguien la abrió, pero no ve ni los nombres ni los resultados.</p>
+    <p><strong>WhatsApp</strong> lleva los mensajes como siempre, con su propio cifrado. Los mensajes solo tienen el link, no el resultado.</p>
+    <p>Esta página no es de WhatsApp ni está hecha por WhatsApp.</p>
+  </section>
+
+  <section class="pregunta">
+    <span class="icono" aria-hidden="true">🔍</span>
+    <h2>¿Cómo puedo estar seguro?</h2>
+    <p>El código de la página es público: cualquiera puede revisarlo en <a href="https://github.com/Adrian-C-Sosa/amigo-secreto">github.com/Adrian-C-Sosa/amigo-secreto</a>. El sorteo está en un solo archivo, <code>index.html</code>, y quien sepa de programación puede comprobar todo lo que dice esta página.</p>
+  </section>
+
+  <details class="tecnico">
+    <summary>Para quienes saben de tecnología</summary>
+    <ul>
+      <li><strong>Sin servidor:</strong> es un sitio estático en GitHub Pages. No hay backend, base de datos, cuentas, cookies, analíticas ni recursos de terceros.</li>
+      <li><strong>Política de seguridad de contenido:</strong> <code>default-src 'none'</code> sin <code>connect-src</code>, así que el navegador bloquea <code>fetch</code>, XHR, WebSocket y <code>sendBeacon</code>, y no se puede cargar nada de otro origen. La navegación no la limita (así se abren los links de WhatsApp).</li>
+      <li><strong>Sorteo:</strong> permutación con Fisher-Yates usando <code>crypto.getRandomValues</code> sin sesgo de módulo. Se arma un ciclo único (A→B→…→A) y se descartan los que violan las parejas incompatibles.</li>
+      <li><strong>Links:</strong> el resultado de cada persona se cifra con AES-GCM de 128 bits, con una llave e IV aleatorios por persona (WebCrypto). Los datos cifrados y la llave van en el fragmento de la URL (<code>#v=…</code>), que los navegadores no envían en los pedidos HTTP. El cifrado evita que el resultado se lea a simple vista en el link; quien tenga el link completo puede abrirlo.</li>
+      <li><strong>Almacenamiento:</strong> solo el organizador guarda el último sorteo en <code>localStorage</code> de su navegador. La página de revelación no escribe nada.</li>
+      <li><strong>Nombres:</strong> siempre se insertan como texto, nunca como HTML.</li>
+    </ul>
+  </details>
+
+  <footer><a href="./">🎁 Ir al sorteo</a></footer>
+</div>
+<script>
+'use strict';
+// "Volver" regresa a la página anterior si venías de este sitio (por ejemplo, de tu link de resultado).
+document.getElementById('volver').addEventListener('click', (e) => {
+  if (document.referrer.startsWith(location.origin) && history.length > 1) {
+    e.preventDefault();
+    history.back();
+  }
+});
+
+document.getElementById('borrar').addEventListener('click', () => {
+  try {
+    Object.keys(localStorage).filter((k) => k.startsWith('amigo-secreto:')).forEach((k) => localStorage.removeItem(k));
+  } catch {}
+  document.getElementById('borrar').hidden = true;
+  document.getElementById('borrado').hidden = false;
+});
+</script>
+</body>
+</html>
