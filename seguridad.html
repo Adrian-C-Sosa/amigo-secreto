@@ -6,7 +6,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>¿Es segura esta página? · Amigo secreto</title>
-<meta name="description" content="Cómo funciona el sorteo de amigo secreto y por qué los nombres y resultados no se guardan en ningún servidor.">
+<meta name="description" content="Cómo funciona el sorteo y por qué los nombres no se guardan en ningún servidor · How the draw works and why names are never stored on a server.">
 <meta name="theme-color" content="#1d5a42">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔒</text></svg>">
 <style>
@@ -32,7 +32,11 @@
   a { color: var(--verde); }
   :focus-visible { outline: 3px solid color-mix(in srgb, var(--verde) 55%, transparent); outline-offset: 2px; }
 
-  .volver { display: inline-block; margin: 20px 0 6px; font-size: .95rem; }
+  .barra-sup { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 16px 0 6px; }
+  .volver { font-size: .95rem; }
+  .idiomas { display: flex; background: var(--papel); border: 1px solid var(--linea); border-radius: 999px; padding: 3px; }
+  .idiomas button { border: 0; background: none; cursor: pointer; font: inherit; font-size: .82rem; font-weight: 600; color: var(--suave); padding: 6px 11px; border-radius: 999px; min-height: 32px; letter-spacing: .03em; }
+  .idiomas button[aria-pressed="true"] { background: var(--verde); color: #fff; }
   .intro { color: var(--suave); font-size: 1.05rem; }
 
   .resumen { background: var(--verde-claro); border: 1px solid #bcd8c8; border-radius: 14px; padding: 18px 20px; margin: 22px 0; }
@@ -71,8 +75,15 @@
 </head>
 <body>
 <div class="contenedor">
-  <a class="volver" href="./" id="volver">← Volver</a>
+  <div class="barra-sup">
+    <a class="volver" href="./" id="volver"><span data-es>← Volver</span><span data-en hidden>← Back</span></a>
+    <div class="idiomas" id="idiomas" role="group" aria-label="Idioma / Language">
+      <button data-idioma="es" lang="es" aria-pressed="true" title="Español">ES</button>
+      <button data-idioma="en" lang="en" aria-pressed="false" title="English">EN</button>
+    </div>
+  </div>
 
+  <div class="bloque" lang="es" data-bloque="es">
   <h1>🔒 ¿Es segura esta página?</h1>
   <p class="intro">Sí. Acá te explicamos, sin palabras raras, qué pasa con los nombres y los resultados cuando usás este sorteo.</p>
 
@@ -119,8 +130,8 @@
     <span class="icono" aria-hidden="true">💾</span>
     <h2>¿Queda algo guardado?</h2>
     <p><strong>En internet, nada.</strong> En el celular de quien organiza queda una copia del último sorteo, para poder reenviarle el link a alguien que lo pierda. Esa copia está solo en ese celular, y se borra cuando se hace un sorteo nuevo o con este botón:</p>
-    <button class="btn" id="borrar">🗑️ Borrar los datos de este celular</button>
-    <p class="listo" id="borrado" hidden>✓ Listo, se borró todo lo que la página guardó en este celular.</p>
+    <button class="btn borrar">🗑️ Borrar los datos de este celular</button>
+    <p class="listo borrado" hidden>✓ Listo, se borraron de este celular los datos del sorteo.</p>
     <p style="margin-top:12px">Si abriste un link para ver tu resultado, la página no guarda nada. El link queda en tu chat de WhatsApp y en el historial del navegador, como cualquier link.</p>
   </section>
 
@@ -149,11 +160,124 @@
       <li><strong>Nombres:</strong> siempre se insertan como texto, nunca como HTML.</li>
     </ul>
   </details>
+  </div>
+  <div class="bloque" lang="en" data-bloque="en" hidden>
+  <h1>🔒 Is this page safe?</h1>
+  <p class="intro">Yes. Here's a plain-language explanation of what happens to names and results when you use this draw.</p>
 
-  <footer><a href="./">🎁 Ir al sorteo</a></footer>
+  <section class="resumen">
+    <h2>In a nutshell</h2>
+    <ul>
+      <li>No sign-up, no account.</li>
+      <li>The draw happens on your own phone, not on the internet.</li>
+      <li>Names and results aren't sent to any server.</li>
+      <li>Nobody else can see your draws, not even whoever made this page.</li>
+      <li>No ads, no cookies, nothing that tracks you.</li>
+    </ul>
+  </section>
+
+  <section class="pregunta">
+    <span class="icono" aria-hidden="true">📱</span>
+    <h2>Where does the draw happen?</h2>
+    <p>On your phone or computer. The page works like a calculator: once it's open, it does everything on its own without sending anything to anyone.</p>
+    <p>The page also has a rule that stops the browser from quietly connecting to other sites in the background. The only thing it opens is WhatsApp links, and only when you tap the button.</p>
+  </section>
+
+  <section class="pregunta">
+    <span class="icono" aria-hidden="true">✉️</span>
+    <h2>How does each person get their result?</h2>
+    <p>Each person gets a different link. Their result travels <strong>inside the link, in code</strong>, like a letter in a sealed envelope that only opens on the phone of whoever taps it.</p>
+    <div class="sobre" aria-hidden="true">
+      <div class="paso"><b>📱</b>Your phone draws the names</div>
+      <span class="flecha">→</span>
+      <div class="paso"><b>✉️</b>The result travels in code inside the link</div>
+      <span class="flecha">→</span>
+      <div class="paso"><b>🎁</b>It opens on that person's phone</div>
+    </div>
+    <p>The part of the link that holds the result (everything after the <code>#</code>) is never sent over the internet: browsers keep it to themselves. That's why the result isn't stored on any server.</p>
+  </section>
+
+  <section class="pregunta">
+    <span class="icono" aria-hidden="true">👀</span>
+    <h2>Who can see my result?</h2>
+    <p>Only someone who has <strong>your</strong> link. The WhatsApp message doesn't say who you're giving to: it only has the link.</p>
+    <div class="ojo">⚠️ <strong>Your link works like a key.</strong> Don't forward it or show it to anyone. The organizer could also open other people's links, so keeping the secret depends on them not doing it. The page never shows them the results on its own.</div>
+  </section>
+
+  <section class="pregunta">
+    <span class="icono" aria-hidden="true">💾</span>
+    <h2>Is anything saved?</h2>
+    <p><strong>On the internet, nothing.</strong> The organizer's phone keeps a copy of the last draw so they can resend a link to someone who loses it. That copy only lives on that phone, and it's deleted when a new draw is made or with this button:</p>
+    <button class="btn borrar">🗑️ Delete this phone's data</button>
+    <p class="listo borrado" hidden>✓ Done: the draw data on this phone has been deleted.</p>
+    <p style="margin-top:12px">If you opened a link to see your result, the page doesn't save anything. The link stays in your WhatsApp chat and your browser history, like any other link.</p>
+  </section>
+
+  <section class="pregunta">
+    <span class="icono" aria-hidden="true">🌐</span>
+    <h2>What about GitHub and WhatsApp?</h2>
+    <p><strong>GitHub</strong> hosts the page, like a shop window. Like any website, it knows someone opened it, but it can't see the names or the results.</p>
+    <p><strong>WhatsApp</strong> carries the messages as usual, with its own encryption. The messages only contain the link, not the result.</p>
+    <p>This page isn't from WhatsApp and isn't made by WhatsApp.</p>
+  </section>
+
+  <section class="pregunta">
+    <span class="icono" aria-hidden="true">🔍</span>
+    <h2>How can I be sure?</h2>
+    <p>The page's code is public: anyone can review it at <a href="https://github.com/Adrian-C-Sosa/amigo-secreto">github.com/Adrian-C-Sosa/amigo-secreto</a>. The draw lives in a single file, <code>index.html</code>, and anyone who knows how to code can check everything this page says.</p>
+  </section>
+
+  <details class="tecnico">
+    <summary>For the technically minded</summary>
+    <ul>
+      <li><strong>No server:</strong> it's a static site on GitHub Pages. No backend, database, accounts, cookies, analytics or third-party resources.</li>
+      <li><strong>Content Security Policy:</strong> <code>default-src 'none'</code> with no <code>connect-src</code>, so the browser blocks <code>fetch</code>, XHR, WebSocket and <code>sendBeacon</code>, and nothing can load from another origin. Navigation isn't restricted (that's how WhatsApp links open).</li>
+      <li><strong>Draw:</strong> Fisher-Yates permutation using <code>crypto.getRandomValues</code> without modulo bias. It builds a single cycle (A→B→…→A) and discards cycles that break the excluded pairs.</li>
+      <li><strong>Links:</strong> each person's result is encrypted with 128-bit AES-GCM, with a random key and IV per person (WebCrypto). The ciphertext and the key go in the URL fragment (<code>#v=…</code>), which browsers don't send in HTTP requests. Encryption keeps the result from being readable at a glance in the link; anyone with the full link can open it.</li>
+      <li><strong>Storage:</strong> only the organizer saves the last draw, in their browser's <code>localStorage</code>. The reveal page writes nothing.</li>
+      <li><strong>Names:</strong> always inserted as text, never as HTML.</li>
+    </ul>
+  </details>
+  </div>
+
+
+  <footer><a href="./"><span data-es>🎁 Ir al sorteo</span><span data-en hidden>🎁 Go to the draw</span></a></footer>
 </div>
 <script>
 'use strict';
+// Mismo idioma que la página del sorteo: el elegido con ES | EN, o si no el del navegador.
+const CLAVE_IDIOMA = 'amigo-secreto:idioma';
+const TITULOS = { es: '¿Es segura esta página? · Amigo secreto', en: 'Is this page safe? · Secret Santa' };
+
+function idiomaInicial() {
+  try {
+    const elegido = localStorage.getItem(CLAVE_IDIOMA);
+    if (elegido === 'es' || elegido === 'en') return elegido;
+  } catch {}
+  for (const l of navigator.languages?.length ? navigator.languages : [navigator.language || '']) {
+    const codigo = String(l).slice(0, 2).toLowerCase();
+    if (codigo === 'es' || codigo === 'en') return codigo;
+  }
+  return 'en';
+}
+
+function aplicarIdioma(idioma) {
+  document.documentElement.lang = idioma;
+  document.title = TITULOS[idioma];
+  document.querySelectorAll('[data-bloque]').forEach((b) => (b.hidden = b.dataset.bloque !== idioma));
+  document.querySelectorAll('[data-es]').forEach((e) => (e.hidden = idioma !== 'es'));
+  document.querySelectorAll('[data-en]').forEach((e) => (e.hidden = idioma !== 'en'));
+  document.querySelectorAll('#idiomas button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.idioma === idioma)));
+}
+
+document.getElementById('idiomas').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-idioma]');
+  if (!b) return;
+  try { localStorage.setItem(CLAVE_IDIOMA, b.dataset.idioma); } catch {}
+  aplicarIdioma(b.dataset.idioma);
+});
+aplicarIdioma(idiomaInicial());
+
 // "Volver" regresa a la página anterior si venías de este sitio (por ejemplo, de tu link de resultado).
 document.getElementById('volver').addEventListener('click', (e) => {
   if (document.referrer.startsWith(location.origin) && history.length > 1) {
@@ -162,13 +286,16 @@ document.getElementById('volver').addEventListener('click', (e) => {
   }
 });
 
-document.getElementById('borrar').addEventListener('click', () => {
+// Borra lo que guardó el sorteo (no el idioma elegido, que no es un dato del sorteo).
+document.querySelectorAll('.borrar').forEach((boton) => boton.addEventListener('click', () => {
   try {
-    Object.keys(localStorage).filter((k) => k.startsWith('amigo-secreto:')).forEach((k) => localStorage.removeItem(k));
+    Object.keys(localStorage)
+      .filter((k) => k.startsWith('amigo-secreto:') && k !== CLAVE_IDIOMA)
+      .forEach((k) => localStorage.removeItem(k));
   } catch {}
-  document.getElementById('borrar').hidden = true;
-  document.getElementById('borrado').hidden = false;
-});
+  document.querySelectorAll('.borrar').forEach((b) => (b.hidden = true));
+  document.querySelectorAll('.borrado').forEach((p) => (p.hidden = false));
+}));
 </script>
 </body>
 </html>

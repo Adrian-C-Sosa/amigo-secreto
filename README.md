@@ -1,4 +1,6 @@
-# 🎁 Amigo secreto
+# 🎁 Amigo secreto · Secret Santa
+
+*[English below](#english)*
 
 Sorteo de amigo secreto gratis, desde el celular, sin instalar nada y sin registrarse.
 
@@ -22,3 +24,18 @@ La página tiene una política de seguridad de contenido (`default-src 'none'`),
 ## Licencia
 
 MIT
+
+---
+
+## English
+
+A free Secret Santa draw that runs on your phone: no app to install, no sign-up.
+
+1. Type the participants' names (the WhatsApp number is optional).
+2. Tap **Draw names**.
+3. Send each person their link over WhatsApp with one tap.
+4. Each person opens their link and sees **only** who they're giving a gift to.
+
+The page picks Spanish or English from your browser's language, and you can switch with the **ES | EN** buttons.
+
+**Nothing leaves your phone.** The draw runs in your browser, with no server, database or accounts. Each person's result is encrypted (AES-GCM) inside their own link, after the `#`, a part that browsers never send to a server. See `seguridad.html` for the plain-language explanation.

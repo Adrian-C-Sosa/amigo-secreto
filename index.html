@@ -6,9 +6,9 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Amigo secreto 🎁</title>
-<meta name="description" content="Sorteo de amigo secreto gratis: cada persona recibe por WhatsApp un link que solo le muestra a quién le regala.">
-<meta property="og:title" content="Amigo secreto 🎁">
-<meta property="og:description" content="Abrí el link para ver a quién le regalás. ¡No se lo muestres a nadie!">
+<meta name="description" content="Sorteo de amigo secreto gratis por WhatsApp · Free Secret Santa draw over WhatsApp.">
+<meta property="og:title" content="Amigo secreto · Secret Santa 🎁">
+<meta property="og:description" content="Abrí el link para ver a quién le regalás · Open the link to see who you're giving a gift to.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://adrian-c-sosa.github.io/amigo-secreto/">
 <meta property="og:image" content="https://adrian-c-sosa.github.io/amigo-secreto/og.png">
@@ -41,6 +41,11 @@
   .top { display: flex; align-items: center; gap: 12px; padding: 20px 0 18px; }
   .sello { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--rojo); color: #fff; font-size: 22px; box-shadow: inset 0 0 0 3px #fff3; flex: none; }
   .top h1 { font-size: 1.6rem; line-height: 1.1; }
+  .top .marca { flex: 1; min-width: 0; }
+  .idiomas { display: flex; flex: none; background: var(--papel); border: 1px solid var(--linea); border-radius: 999px; padding: 3px; align-self: center; }
+  .idiomas button { border: 0; background: none; cursor: pointer; font-size: .82rem; font-weight: 600; color: var(--suave); padding: 6px 11px; border-radius: 999px; min-height: 32px; letter-spacing: .03em; }
+  .idiomas button[aria-pressed="true"] { background: var(--verde); color: #fff; }
+  .idiomas button:hover:not([aria-pressed="true"]) { color: var(--tinta); }
   .top p { color: var(--suave); font-size: .9rem; }
 
   .tarjeta { background: var(--papel); border: 1px solid var(--linea); border-radius: 14px; padding: 20px; margin-bottom: 14px; }
@@ -104,6 +109,8 @@
   .pasos-uso { margin: 12px 0 0; padding-left: 0; list-style: none; counter-reset: uso; }
   .pasos-uso li { counter-increment: uso; display: flex; gap: 12px; align-items: flex-start; margin-bottom: 10px; }
   .pasos-uso li::before { content: counter(uso); flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--verde-claro); color: var(--verde); font-weight: 700; font-size: .85rem; display: grid; place-items: center; margin-top: 1px; }
+  .cabecera-dialogo { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  .cabecera-dialogo h2 { margin-bottom: 0; }
   .bienvenida-nota { background: var(--verde-claro); border-radius: 10px; padding: 10px 12px; font-size: .9rem; color: #123d2c; margin-top: 6px; }
 
   /* ───── Página de cada participante ───── */
@@ -125,6 +132,7 @@
   .toca { font-weight: 600; color: var(--verde); }
   .resultado { display: none; }
   .resultado.ver { display: block; animation: aparecer .6s ease-out both; }
+  .resultado.sin-animacion { animation: none; }
   .resultado .nombre { font-family: var(--serif); font-size: clamp(2.2rem, 9vw, 3.4rem); line-height: 1.1; color: var(--rojo); margin: 4px 0 18px; overflow-wrap: anywhere; }
   .detalles { background: var(--papel); border: 1px dashed var(--linea); border-radius: 12px; padding: 12px 16px; display: inline-block; text-align: left; white-space: pre-line; max-width: 100%; }
   .secreto { margin-top: 18px; color: var(--suave); }
@@ -150,7 +158,11 @@
 <div class="contenedor">
   <header class="top">
     <div class="sello" aria-hidden="true">🎁</div>
-    <div><h1>Amigo secreto</h1><p id="subtitulo">Sorteo gratis por WhatsApp</p></div>
+    <div class="marca"><h1 id="titulo">Amigo secreto</h1><p id="subtitulo">Sorteo gratis por WhatsApp</p></div>
+    <div class="idiomas" id="idiomas" role="group" aria-label="Idioma">
+      <button data-idioma="es" lang="es" aria-pressed="false" title="Español">ES</button>
+      <button data-idioma="en" lang="en" aria-pressed="false" title="English">EN</button>
+    </div>
   </header>
   <main id="app"></main>
   <footer class="pie" id="pie"></footer>
@@ -160,6 +172,210 @@
 
 <script>
 'use strict';
+
+// ════════════════════ idioma ════════════════════
+// Se elige solo según el navegador (español si lo prefiere, si no inglés) y se puede cambiar con ES | EN.
+const IDIOMAS = ['es', 'en'];
+const CLAVE_IDIOMA = 'amigo-secreto:idioma';
+
+function idiomaInicial() {
+  try {
+    const elegido = localStorage.getItem(CLAVE_IDIOMA);
+    if (IDIOMAS.includes(elegido)) return elegido;
+  } catch {}
+  for (const l of navigator.languages?.length ? navigator.languages : [navigator.language || '']) {
+    const codigo = String(l).slice(0, 2).toLowerCase();
+    if (IDIOMAS.includes(codigo)) return codigo;
+  }
+  return 'en';
+}
+let idioma = idiomaInicial();
+
+const MENSAJES = {
+  es: '🎁 ¡Hola {nombre}! Ya se hizo el sorteo del amigo secreto de *{grupo}*.\n\nAbrí este link para ver a quién le regalás (¡no se lo muestres a nadie! 🤫):\n{link}',
+  en: "🎁 Hi {name}! The Secret Santa draw for *{group}* is done.\n\nOpen this link to see who you're giving a gift to (don't show it to anyone! 🤫):\n{link}",
+};
+
+const T = {
+  es: {
+    titulo: 'Amigo secreto',
+    subtitulo: 'Sorteo gratis por WhatsApp',
+    subtituloResultado: 'Tu resultado del sorteo',
+    idiomaGrupo: 'Idioma',
+    // formulario
+    antesDeSortear: 'Antes de sortear:',
+    elSorteo: 'El sorteo',
+    nombre: 'Nombre',
+    nombrePh: 'Ej.: Familia 2026',
+    detalles: 'Detalles para todos (opcional)',
+    detallesPh: 'Ej.: Presupuesto $1500 · Intercambio el 24 a la noche en lo de la abuela',
+    participantes: 'Participantes',
+    participantesAyuda: 'El número es opcional. Con número, el botón abre directo el chat de esa persona. Sin número, elegís el contacto vos.',
+    nombrePersonaPh: 'Nombre',
+    telPh: 'WhatsApp (opcional)',
+    telAria: 'Número de WhatsApp',
+    quitar: 'Quitar',
+    agregarPersona: '+ Agregar persona',
+    pegarLista: '📋 Pegar una lista',
+    parejas: 'Parejas que no pueden tocarse',
+    parejasAyuda: 'Opcional. Por ejemplo, novios o gente que vive junta. Funciona en los dos sentidos.',
+    agregarPareja: '+ Agregar pareja',
+    ninguna: 'Ninguna.',
+    elegi: 'Elegí…',
+    y: 'y',
+    primeraPersona: 'Primera persona',
+    segundaPersona: 'Segunda persona',
+    sortear: '🎲 Sortear',
+    sortearAyuda: 'El sorteo se hace en tu celular. No se guarda en ningún servidor.',
+    personas: (n) => (n === 1 ? '1 persona' : `${n} personas`),
+    // validación
+    faltaNombre: 'Ponele un nombre al sorteo (por ejemplo "Familia 2026").',
+    pocos: (n) => `Hacen falta al menos 3 participantes (hay ${n}).`,
+    repetido: (a, b) => `"${a}" y "${b}" tienen el mismo nombre. Si son dos personas distintas, agregá un apellido o inicial.`,
+    telCorto: (n) => `El número de ${n} parece incompleto: escribilo con el código de país (por ejemplo 598 99 123 456).`,
+    imposible: 'No hay forma de hacer el sorteo respetando todas las parejas que no pueden tocarse. Sacá alguna pareja o sumá más participantes.',
+    // pegar lista
+    pegarTitulo: 'Pegar una lista',
+    pegarAyuda: 'Una persona por línea. Si querés, agregá el número después del nombre, por ejemplo: <em>Lucía 099 123 456</em>.',
+    pegarPh: 'Mamá\nPapá\nLucía 59899123456\nMartín',
+    cancelar: 'Cancelar',
+    agregar: 'Agregar',
+    agregadas: (n) => (n === 1 ? 'Se agregó 1 persona' : `Se agregaron ${n} personas`),
+    // envíos
+    listo: '¡Sorteo listo! 🎄',
+    listoAyuda: (g, n) => `${g} · ${n} participantes. Mandale a cada uno su link: al abrirlo ve solo a quién le regala.`,
+    todosEnviados: '✅ Ya mandaste todos los links.',
+    enviados: (h, t) => `${h} de ${t} enviados`,
+    enviado: '✓ Enviado',
+    sinNumero: 'Sin número: elegís el contacto en WhatsApp',
+    enviar: 'Enviar',
+    reenviar: 'Reenviar',
+    copiarTitulo: 'Copiar el mensaje con el link',
+    copiarAria: (n) => `Copiar mensaje de ${n}`,
+    copiado: (n) => `Mensaje de ${n} copiado`,
+    cambiarMensaje: '✏️ Cambiar el texto del mensaje',
+    cambiarMensajeAyuda: 'El link va donde dice <code>{link}</code>. El mensaje nunca dice el resultado: solo el link.',
+    fichas: ['{nombre}', '{grupo}', '{link}'],
+    noAbras: '🤫 <strong>No abras los links de los demás</strong>, o vas a ver su resultado. Si participás, abrí solo el tuyo.',
+    nuevo: 'Hacer un sorteo nuevo',
+    nuevoTitulo: '¿Hacer un sorteo nuevo?',
+    nuevoTexto: 'Los links que ya mandaste van a seguir mostrando el sorteo anterior. Si ya mandaste alguno, avisá en el grupo que vale el nuevo.',
+    nuevoAyuda: 'Los participantes quedan cargados, así no los escribís de nuevo.',
+    nuevoSi: 'Sí, sortear de nuevo',
+    // resultado
+    linkRoto: 'Este link está incompleto',
+    linkRotoAyuda: 'Puede que se haya cortado al copiarlo. Pedile al organizador que te lo vuelva a mandar.',
+    tituloPestana: (g) => `Amigo secreto · ${g}`,
+    hola: ['Hola, ', ' 👋'],
+    tuAmigo: ['Tu amigo secreto de ', ' es…'],
+    abrirRegalo: 'Abrir el regalo para ver el resultado',
+    toca: 'Tocá el regalo para descubrirlo',
+    secreto: '🤫 ¡No se lo digas a nadie!',
+    // pie y bienvenida
+    organizarPropio: '¿Querés organizar tu propio sorteo? Es gratis →',
+    esSegura: '🔒 ¿Es segura esta página?',
+    comoSeUsa: '❓ Cómo se usa',
+    sinCrypto: 'Este navegador no permite hacer el sorteo de forma segura. Abrí la página desde Chrome, Safari o Firefox actualizados.',
+    bienvenidaTitulo: '👋 ¡Hola! Así se usa',
+    bienvenidaPasos: [
+      'Escribí los nombres de quienes participan. El número de WhatsApp es opcional.',
+      'Tocá <strong>Sortear</strong>.',
+      'Mandale a cada uno su link con el botón verde de WhatsApp.',
+      'Cada persona abre su link y ve <strong>solo</strong> a quién le regala. Ni vos te enterás.',
+    ],
+    bienvenidaNota: '🔒 El sorteo se hace en tu celular: los nombres no se mandan a ningún servidor.',
+    masDetalles: 'Más detalles',
+    empezar: 'Empezar',
+  },
+  en: {
+    titulo: 'Secret Santa',
+    subtitulo: 'Free draw over WhatsApp',
+    subtituloResultado: 'Your draw result',
+    idiomaGrupo: 'Language',
+    antesDeSortear: 'Before drawing names:',
+    elSorteo: 'The draw',
+    nombre: 'Name',
+    nombrePh: 'e.g. Family 2026',
+    detalles: 'Details for everyone (optional)',
+    detallesPh: "e.g. Budget $30 · Gift exchange on the 24th at Grandma's",
+    participantes: 'Participants',
+    participantesAyuda: "The number is optional. With a number, the button opens that person's chat directly. Without one, you pick the contact yourself.",
+    nombrePersonaPh: 'Name',
+    telPh: 'WhatsApp (optional)',
+    telAria: 'WhatsApp number',
+    quitar: 'Remove',
+    agregarPersona: '+ Add person',
+    pegarLista: '📋 Paste a list',
+    parejas: "Pairs who can't draw each other",
+    parejasAyuda: 'Optional. For example, couples or people who live together. It works both ways.',
+    agregarPareja: '+ Add pair',
+    ninguna: 'None.',
+    elegi: 'Choose…',
+    y: 'and',
+    primeraPersona: 'First person',
+    segundaPersona: 'Second person',
+    sortear: '🎲 Draw names',
+    sortearAyuda: "The draw happens on your phone. It isn't saved on any server.",
+    personas: (n) => (n === 1 ? '1 person' : `${n} people`),
+    faltaNombre: 'Give the draw a name (for example "Family 2026").',
+    pocos: (n) => `You need at least 3 participants (there ${n === 1 ? 'is' : 'are'} ${n}).`,
+    repetido: (a, b) => `"${a}" and "${b}" have the same name. If they're different people, add a last name or initial.`,
+    telCorto: (n) => `${n}'s number looks incomplete: include the country code (for example +1 555 123 4567).`,
+    imposible: "There's no way to draw names while keeping every pair apart. Remove a pair or add more participants.",
+    pegarTitulo: 'Paste a list',
+    pegarAyuda: 'One person per line. You can add the number after the name, for example: <em>Lucy +1 555 123 4567</em>.',
+    pegarPh: 'Mom\nDad\nLucy 15551234567\nMartin',
+    cancelar: 'Cancel',
+    agregar: 'Add',
+    agregadas: (n) => (n === 1 ? '1 person added' : `${n} people added`),
+    listo: 'Names drawn! 🎄',
+    listoAyuda: (g, n) => `${g} · ${n} participants. Send each person their link: when they open it, they only see who they're giving to.`,
+    todosEnviados: "✅ You've sent all the links.",
+    enviados: (h, t) => `${h} of ${t} sent`,
+    enviado: '✓ Sent',
+    sinNumero: 'No number: you pick the contact in WhatsApp',
+    enviar: 'Send',
+    reenviar: 'Resend',
+    copiarTitulo: 'Copy the message with the link',
+    copiarAria: (n) => `Copy ${n}'s message`,
+    copiado: (n) => `${n}'s message copied`,
+    cambiarMensaje: '✏️ Edit the message text',
+    cambiarMensajeAyuda: 'The link goes where it says <code>{link}</code>. The message never shows the result, only the link.',
+    fichas: ['{name}', '{group}', '{link}'],
+    noAbras: "🤫 <strong>Don't open other people's links</strong>, or you'll see their result. If you're taking part, open only yours.",
+    nuevo: 'Start a new draw',
+    nuevoTitulo: 'Start a new draw?',
+    nuevoTexto: "Links you've already sent will keep showing the old draw. If you've sent any, let the group know the new one is the one that counts.",
+    nuevoAyuda: "Participants stay on the list, so you don't have to type them again.",
+    nuevoSi: 'Yes, draw again',
+    linkRoto: 'This link is incomplete',
+    linkRotoAyuda: 'It may have been cut off when copied. Ask the organizer to send it again.',
+    tituloPestana: (g) => `Secret Santa · ${g}`,
+    hola: ['Hi, ', ' 👋'],
+    tuAmigo: ['In ', ", you're the Secret Santa for…"],
+    abrirRegalo: 'Open the gift to see the result',
+    toca: 'Tap the gift to find out',
+    secreto: "🤫 Don't tell anyone!",
+    organizarPropio: 'Want to organize your own draw? It’s free →',
+    esSegura: '🔒 Is this page safe?',
+    comoSeUsa: '❓ How it works',
+    sinCrypto: "This browser can't run the draw securely. Open the page in an up-to-date Chrome, Safari or Firefox.",
+    bienvenidaTitulo: '👋 Hi! Here’s how it works',
+    bienvenidaPasos: [
+      'Type the names of everyone taking part. The WhatsApp number is optional.',
+      'Tap <strong>Draw names</strong>.',
+      'Send each person their link with the green WhatsApp button.',
+      "Each person opens their link and sees <strong>only</strong> who they're giving to. Not even you find out.",
+    ],
+    bienvenidaNota: "🔒 The draw happens on your phone: names aren't sent to any server.",
+    masDetalles: 'More details',
+    empezar: 'Get started',
+  },
+};
+const t = (clave, ...args) => {
+  const v = T[idioma][clave];
+  return typeof v === 'function' ? v(...args) : v;
+};
 
 // ════════════════════ utilidades ════════════════════
 const $ = (s, r = document) => r.querySelector(s);
@@ -186,20 +402,23 @@ function azar(n) {
 }
 
 function toast(texto) {
-  const t = $('#toast');
-  t.textContent = texto;
-  t.classList.add('ver');
+  const el = $('#toast');
+  el.textContent = texto;
+  el.classList.add('ver');
   clearTimeout(toast.t);
-  toast.t = setTimeout(() => t.classList.remove('ver'), 2200);
+  toast.t = setTimeout(() => el.classList.remove('ver'), 2200);
 }
 
-function dialogo(html, alAbrir) {
+let dialogoActual = null; // para volver a pintarlo si se cambia el idioma
+function dialogo(html, alAbrir, nombre = null) {
   const d = $('#dialogo');
   d.innerHTML = html;
   d.querySelectorAll('[data-cerrar]').forEach((b) => (b.onclick = () => d.close()));
+  dialogoActual = nombre;
   if (!d.open) d.showModal();
   alAbrir?.(d);
 }
+$('#dialogo').addEventListener('close', () => { dialogoActual = null; });
 
 // ════════════════════ cifrado de cada link ════════════════════
 // El resultado de cada persona va cifrado (AES-GCM) dentro del propio link, después del "#".
@@ -234,12 +453,11 @@ function sortear(personas, parejas) {
     const pares = orden.map((de, i) => ({ de, para: orden[(i + 1) % orden.length] }));
     if (pares.every(({ de, para }) => !prohibido.has(`${de.id}|${para.id}`))) return pares;
   }
-  throw new Error('No hay forma de hacer el sorteo respetando todas las parejas que no pueden tocarse. Sacá alguna pareja o sumá más participantes.');
+  throw new Error(t('imposible'));
 }
 
 // ════════════════════ estado del organizador ════════════════════
 const CLAVE = 'amigo-secreto:v1';
-const MENSAJE_DEFECTO = '🎁 ¡Hola {nombre}! Ya se hizo el sorteo del amigo secreto de *{grupo}*.\n\nAbrí este link para ver a quién le regalás (¡no se lo muestres a nadie! 🤫):\n{link}';
 
 function estadoInicial() {
   return {
@@ -247,7 +465,7 @@ function estadoInicial() {
     detalles: '',
     personas: [{ id: nuevoId(), nombre: '', tel: '' }, { id: nuevoId(), nombre: '', tel: '' }, { id: nuevoId(), nombre: '', tel: '' }],
     parejas: [],
-    mensaje: MENSAJE_DEFECTO,
+    mensaje: MENSAJES[idioma],
     sorteo: null, // { fecha, envios: [{ id, nombre, tel, link, enviado }] }
   };
 }
@@ -257,6 +475,9 @@ try {
   const guardado = JSON.parse(localStorage.getItem(CLAVE));
   if (guardado && Array.isArray(guardado.personas)) E = { ...estadoInicial(), ...guardado };
 } catch {}
+// Si el mensaje es el que viene de fábrica, se muestra en el idioma actual. Uno editado no se toca.
+const mensajeDeFabrica = () => Object.values(MENSAJES).includes(E.mensaje);
+if (mensajeDeFabrica()) E.mensaje = MENSAJES[idioma];
 
 function guardar() {
   try { localStorage.setItem(CLAVE, JSON.stringify(E)); } catch {}
@@ -267,15 +488,15 @@ const personasValidas = () => E.personas.filter((p) => p.nombre.trim());
 function validar() {
   const errores = [];
   const gente = personasValidas();
-  if (!E.grupo.trim()) errores.push('Ponele un nombre al sorteo (por ejemplo "Familia 2026").');
-  if (gente.length < 3) errores.push(`Hacen falta al menos 3 participantes (hay ${gente.length}).`);
+  if (!E.grupo.trim()) errores.push(t('faltaNombre'));
+  if (gente.length < 3) errores.push(t('pocos', gente.length));
   const vistos = new Map();
   for (const p of gente) {
     const n = normalizar(p.nombre);
-    if (vistos.has(n)) errores.push(`"${vistos.get(n)}" y "${p.nombre.trim()}" tienen el mismo nombre. Si son dos personas distintas, agregá un apellido o inicial.`);
+    if (vistos.has(n)) errores.push(t('repetido', vistos.get(n), p.nombre.trim()));
     else vistos.set(n, p.nombre.trim());
     const d = soloDigitos(p.tel);
-    if (d && d.length < 8) errores.push(`El número de ${p.nombre.trim()} parece incompleto: escribilo con el código de país (por ejemplo 598 99 123 456).`);
+    if (d && d.length < 8) errores.push(t('telCorto', p.nombre.trim()));
   }
   return errores;
 }
@@ -285,42 +506,42 @@ function pintarFormulario(errores = []) {
   const app = $('#app');
   app.onclick = null; // el de la pantalla de envíos
   app.innerHTML = `
-    ${errores.length ? `<div class="aviso error" id="errores"><strong>Antes de sortear:</strong><ul>${errores.map((e) => `<li>${esc(e)}</li>`).join('')}</ul></div>` : ''}
+    ${errores.length ? `<div class="aviso error" id="errores"><strong>${t('antesDeSortear')}</strong><ul>${errores.map((e) => `<li>${esc(e)}</li>`).join('')}</ul></div>` : ''}
 
     <section class="tarjeta">
-      <h2>El sorteo</h2>
-      <label class="campo" for="grupo">Nombre</label>
-      <input type="text" id="grupo" maxlength="60" placeholder="Ej.: Familia 2026" value="${esc(E.grupo)}">
-      <label class="campo" for="detalles">Detalles para todos (opcional)</label>
-      <textarea id="detalles" maxlength="400" placeholder="Ej.: Presupuesto $1500 · Intercambio el 24 a la noche en lo de la abuela">${esc(E.detalles)}</textarea>
+      <h2>${t('elSorteo')}</h2>
+      <label class="campo" for="grupo">${t('nombre')}</label>
+      <input type="text" id="grupo" maxlength="60" placeholder="${esc(t('nombrePh'))}" value="${esc(E.grupo)}">
+      <label class="campo" for="detalles">${t('detalles')}</label>
+      <textarea id="detalles" maxlength="400" placeholder="${esc(t('detallesPh'))}">${esc(E.detalles)}</textarea>
     </section>
 
     <section class="tarjeta">
-      <h2>Participantes <span class="contador" id="contador"></span></h2>
-      <p class="ayuda">El número es opcional. Con número, el botón abre directo el chat de esa persona. Sin número, elegís el contacto vos.</p>
+      <h2>${t('participantes')} <span class="contador" id="contador"></span></h2>
+      <p class="ayuda">${t('participantesAyuda')}</p>
       <div id="personas">
         ${E.personas.map((p) => `
           <div class="persona" data-id="${esc(p.id)}">
-            <input type="text" class="nombre" maxlength="50" placeholder="Nombre" value="${esc(p.nombre)}" aria-label="Nombre">
-            <input type="tel" class="tel" maxlength="25" placeholder="WhatsApp (opcional)" value="${esc(p.tel)}" aria-label="Número de WhatsApp" inputmode="tel">
-            <button class="quitar" title="Quitar" aria-label="Quitar">×</button>
+            <input type="text" class="nombre" maxlength="50" placeholder="${esc(t('nombrePersonaPh'))}" value="${esc(p.nombre)}" aria-label="${esc(t('nombre'))}">
+            <input type="tel" class="tel" maxlength="25" placeholder="${esc(t('telPh'))}" value="${esc(p.tel)}" aria-label="${esc(t('telAria'))}" inputmode="tel">
+            <button class="quitar" title="${esc(t('quitar'))}" aria-label="${esc(t('quitar'))}">×</button>
           </div>`).join('')}
       </div>
       <div class="fila-botones">
-        <button class="btn" id="agregar">+ Agregar persona</button>
-        <button class="btn" id="pegar">📋 Pegar una lista</button>
+        <button class="btn" id="agregar">${t('agregarPersona')}</button>
+        <button class="btn" id="pegar">${t('pegarLista')}</button>
       </div>
     </section>
 
     <section class="tarjeta">
-      <h2>Parejas que no pueden tocarse</h2>
-      <p class="ayuda">Opcional. Por ejemplo, novios o gente que vive junta. Funciona en los dos sentidos.</p>
+      <h2>${t('parejas')}</h2>
+      <p class="ayuda">${t('parejasAyuda')}</p>
       <div id="parejas"></div>
-      <div class="fila-botones"><button class="btn" id="agregar-pareja">+ Agregar pareja</button></div>
+      <div class="fila-botones"><button class="btn" id="agregar-pareja">${t('agregarPareja')}</button></div>
     </section>
 
-    <button class="btn primario grande" id="sortear">🎲 Sortear</button>
-    <p class="ayuda" style="text-align:center;margin-top:10px">El sorteo se hace en tu celular. No se guarda en ningún servidor.</p>`;
+    <button class="btn primario grande" id="sortear">${t('sortear')}</button>
+    <p class="ayuda" style="text-align:center;margin-top:10px">${t('sortearAyuda')}</p>`;
 
   pintarParejas();
   actualizarContador();
@@ -369,23 +590,22 @@ function agregarPersona(nombre = '', tel = '') {
 }
 
 function actualizarContador() {
-  const n = personasValidas().length;
-  $('#contador').textContent = n === 1 ? '1 persona' : `${n} personas`;
+  $('#contador').textContent = t('personas', personasValidas().length);
 }
 
 function pintarParejas() {
   const gente = personasValidas();
-  const opciones = (sel) => '<option value="">Elegí…</option>' + gente.map((p) => `<option value="${esc(p.id)}" ${p.id === sel ? 'selected' : ''}>${esc(p.nombre)}</option>`).join('');
+  const opciones = (sel) => `<option value="">${esc(t('elegi'))}</option>` + gente.map((p) => `<option value="${esc(p.id)}" ${p.id === sel ? 'selected' : ''}>${esc(p.nombre)}</option>`).join('');
   const caja = $('#parejas');
   caja.innerHTML = E.parejas.length
     ? E.parejas.map(([a, b], i) => `
       <div class="par" data-i="${i}">
-        <select data-lado="0" aria-label="Primera persona">${opciones(a)}</select>
-        <span class="y">y</span>
-        <select data-lado="1" aria-label="Segunda persona">${opciones(b)}</select>
-        <button class="quitar" title="Quitar" aria-label="Quitar">×</button>
+        <select data-lado="0" aria-label="${esc(t('primeraPersona'))}">${opciones(a)}</select>
+        <span class="y">${t('y')}</span>
+        <select data-lado="1" aria-label="${esc(t('segundaPersona'))}">${opciones(b)}</select>
+        <button class="quitar" title="${esc(t('quitar'))}" aria-label="${esc(t('quitar'))}">×</button>
       </div>`).join('')
-    : '<p class="ayuda" style="color:var(--tenue)">Ninguna.</p>';
+    : `<p class="ayuda" style="color:var(--tenue)">${t('ninguna')}</p>`;
   caja.onchange = (e) => {
     const i = Number(e.target.closest('.par').dataset.i);
     E.parejas[i][Number(e.target.dataset.lado)] = e.target.value;
@@ -401,10 +621,10 @@ function pintarParejas() {
 
 function pegarLista() {
   dialogo(`
-    <h2>Pegar una lista</h2>
-    <p class="ayuda">Una persona por línea. Si querés, agregá el número después del nombre, por ejemplo: <em>Lucía 099 123 456</em>.</p>
-    <textarea id="lista" style="min-height:180px;margin-top:10px" placeholder="Mamá&#10;Papá&#10;Lucía 59899123456&#10;Martín"></textarea>
-    <div class="fila-botones"><button class="btn" data-cerrar>Cancelar</button><button class="btn primario" id="agregar-lista">Agregar</button></div>`,
+    <h2>${t('pegarTitulo')}</h2>
+    <p class="ayuda">${t('pegarAyuda')}</p>
+    <textarea id="lista" style="min-height:180px;margin-top:10px" placeholder="${esc(t('pegarPh'))}"></textarea>
+    <div class="fila-botones"><button class="btn" data-cerrar>${t('cancelar')}</button><button class="btn primario" id="agregar-lista">${t('agregar')}</button></div>`,
   (d) => {
     $('#lista', d).focus();
     $('#agregar-lista', d).onclick = () => {
@@ -419,7 +639,7 @@ function pegarLista() {
       guardar();
       d.close();
       pintarFormulario();
-      toast(lineas.length === 1 ? 'Se agregó 1 persona' : `Se agregaron ${lineas.length} personas`);
+      toast(t('agregadas', lineas.length));
     };
   });
 }
@@ -450,8 +670,12 @@ async function hacerSorteo() {
 }
 
 // ════════════════════ pantalla: mandar los links ════════════════════
+/** Las palabras clave funcionan en los dos idiomas: {nombre}/{name}, {grupo}/{group}, {link}. */
 function textoPara(envio) {
-  return E.mensaje.replaceAll('{nombre}', envio.nombre).replaceAll('{grupo}', E.grupo.trim()).replaceAll('{link}', envio.link);
+  return E.mensaje
+    .replace(/\{(nombre|name)\}/g, envio.nombre)
+    .replace(/\{(grupo|group)\}/g, E.grupo.trim())
+    .replaceAll('{link}', envio.link);
 }
 
 function linkWhatsApp(envio) {
@@ -465,39 +689,37 @@ function pintarEnvios() {
   const total = s.envios.length;
   $('#app').innerHTML = `
     <section class="tarjeta">
-      <h2>¡Sorteo listo! 🎄</h2>
-      <p class="ayuda">${esc(E.grupo)} · ${total} participantes. Mandale a cada uno su link: al abrirlo ve solo a quién le regala.</p>
+      <h2>${t('listo')}</h2>
+      <p class="ayuda">${esc(t('listoAyuda', E.grupo, total))}</p>
       ${hechos === total
-        ? '<div class="aviso bien" style="margin:14px 0 0">✅ Ya mandaste todos los links.</div>'
-        : `<div class="barra"><div style="width:${(hechos / total) * 100}%"></div></div><p class="ayuda">${hechos} de ${total} enviados</p>`}
+        ? `<div class="aviso bien" style="margin:14px 0 0">${t('todosEnviados')}</div>`
+        : `<div class="barra"><div style="width:${(hechos / total) * 100}%"></div></div><p class="ayuda">${t('enviados', hechos, total)}</p>`}
     </section>
 
     <section class="tarjeta">
       ${s.envios.map((x) => `
         <div class="envio ${x.enviado ? 'hecho' : ''}" data-id="${esc(x.id)}">
-          <div><strong>${esc(x.nombre)}</strong><span class="estado">${x.enviado ? '✓ Enviado' : x.tel ? '+' + esc(x.tel) : 'Sin número: elegís el contacto en WhatsApp'}</span></div>
+          <div><strong>${esc(x.nombre)}</strong><span class="estado">${x.enviado ? t('enviado') : x.tel ? '+' + esc(x.tel) : t('sinNumero')}</span></div>
           <div class="acciones">
-            <a class="btn wa enviar" href="${esc(linkWhatsApp(x))}" target="_blank" rel="noopener">${x.enviado ? 'Reenviar' : 'Enviar'}</a>
-            <button class="btn copiar" title="Copiar el mensaje con el link" aria-label="Copiar mensaje de ${esc(x.nombre)}">📋</button>
+            <a class="btn wa enviar" href="${esc(linkWhatsApp(x))}" target="_blank" rel="noopener">${x.enviado ? t('reenviar') : t('enviar')}</a>
+            <button class="btn copiar" title="${esc(t('copiarTitulo'))}" aria-label="${esc(t('copiarAria', x.nombre))}">📋</button>
           </div>
         </div>`).join('')}
     </section>
 
     <section class="tarjeta">
       <details>
-        <summary style="cursor:pointer;font-weight:500">✏️ Cambiar el texto del mensaje</summary>
-        <p class="ayuda" style="margin-top:8px">El link va donde dice <code>{link}</code>. El mensaje nunca dice el resultado: solo el link.</p>
+        <summary style="cursor:pointer;font-weight:500">${t('cambiarMensaje')}</summary>
+        <p class="ayuda" style="margin-top:8px">${t('cambiarMensajeAyuda')}</p>
         <textarea id="mensaje" style="min-height:130px">${esc(E.mensaje)}</textarea>
         <div class="fichas">
-          <button class="ficha" data-insertar="{nombre}">{nombre}</button>
-          <button class="ficha" data-insertar="{grupo}">{grupo}</button>
-          <button class="ficha" data-insertar="{link}">{link}</button>
+          ${t('fichas').map((f) => `<button class="ficha" data-insertar="${f}">${f}</button>`).join('')}
         </div>
       </details>
     </section>
 
-    <div class="aviso cuidado">🤫 <strong>No abras los links de los demás</strong>, o vas a ver su resultado. Si participás, abrí solo el tuyo.</div>
-    <p style="text-align:center"><button class="enlace peligro" id="nuevo">Hacer un sorteo nuevo</button></p>`;
+    <div class="aviso cuidado">${t('noAbras')}</div>
+    <p style="text-align:center"><button class="enlace peligro" id="nuevo">${t('nuevo')}</button></p>`;
 
   const lista = $('#app');
   lista.onclick = async (e) => {
@@ -510,7 +732,7 @@ function pintarEnvios() {
       setTimeout(pintarEnvios, 400);
     } else if (envio && e.target.closest('.copiar')) {
       await copiar(textoPara(envio));
-      toast(`Mensaje de ${envio.nombre} copiado`);
+      toast(t('copiado', envio.nombre));
     } else if (e.target.dataset.insertar) {
       const area = $('#mensaje');
       const [i, f] = [area.selectionStart, area.selectionEnd];
@@ -532,10 +754,10 @@ function pintarEnvios() {
     });
   };
   $('#nuevo').onclick = () => dialogo(`
-    <h2>¿Hacer un sorteo nuevo?</h2>
-    <p>Los links que ya mandaste van a seguir mostrando el sorteo anterior. Si ya mandaste alguno, avisá en el grupo que vale el nuevo.</p>
-    <p class="ayuda" style="margin-top:8px">Los participantes quedan cargados, así no los escribís de nuevo.</p>
-    <div class="fila-botones"><button class="btn" data-cerrar>Cancelar</button><button class="btn primario" id="si">Sí, sortear de nuevo</button></div>`,
+    <h2>${t('nuevoTitulo')}</h2>
+    <p>${t('nuevoTexto')}</p>
+    <p class="ayuda" style="margin-top:8px">${t('nuevoAyuda')}</p>
+    <div class="fila-botones"><button class="btn" data-cerrar>${t('cancelar')}</button><button class="btn primario" id="si">${t('nuevoSi')}</button></div>`,
   (d) => {
     $('#si', d).onclick = () => { E.sorteo = null; guardar(); d.close(); pintarFormulario(); };
   });
@@ -543,17 +765,19 @@ function pintarEnvios() {
 
 async function copiar(texto) {
   try { await navigator.clipboard.writeText(texto); return; } catch {}
-  const t = document.createElement('textarea');
-  t.value = texto;
-  document.body.appendChild(t);
-  t.select();
+  const el = document.createElement('textarea');
+  el.value = texto;
+  document.body.appendChild(el);
+  el.select();
   document.execCommand('copy');
-  t.remove();
+  el.remove();
 }
 
 // ════════════════════ pantalla: cada participante ve su resultado ════════════════════
+let resultado = null; // { datos, abierto } para repintar al cambiar el idioma
+
 async function pintarRevelacion(datos) {
-  $('#subtitulo').textContent = 'Tu resultado del sorteo';
+  $('#subtitulo').textContent = t('subtituloResultado');
   let r;
   try {
     r = await descifrar(datos);
@@ -561,25 +785,28 @@ async function pintarRevelacion(datos) {
     $('#app').innerHTML = `
       <section class="tarjeta" style="text-align:center">
         <div style="font-size:42px">🔗</div>
-        <h2>Este link está incompleto</h2>
-        <p class="ayuda" style="margin-top:6px">Puede que se haya cortado al copiarlo. Pedile al organizador que te lo vuelva a mandar.</p>
+        <h2>${t('linkRoto')}</h2>
+        <p class="ayuda" style="margin-top:6px">${t('linkRotoAyuda')}</p>
       </section>`;
     return;
   }
-  document.title = `Amigo secreto · ${r.g}`;
+  document.title = t('tituloPestana', r.g);
+  const [holaA, holaB] = t('hola');
+  const [tuA, tuB] = t('tuAmigo');
+  const abierto = resultado?.abierto;
   $('#app').innerHTML = `
     <section class="revelar">
-      <p class="hola">Hola, <strong></strong> 👋</p>
-      <h1>Tu amigo secreto de <span class="grupo"></span> es…</h1>
-      <button class="caja" id="caja" aria-label="Abrir el regalo para ver el resultado">
+      <p class="hola">${esc(holaA)}<strong></strong>${esc(holaB)}</p>
+      <h1>${esc(tuA)}<span class="grupo"></span>${esc(tuB)}</h1>
+      <button class="caja ${abierto ? 'abierta' : ''}" id="caja" aria-label="${esc(t('abrirRegalo'))}">
         <span class="cuerpo"><span class="cinta-v"></span></span>
         <span class="tapa"><span class="cinta-v"></span><span class="moño"></span></span>
       </button>
-      <p class="toca" id="toca">Tocá el regalo para descubrirlo</p>
-      <div class="resultado" id="resultado" aria-live="polite">
+      <p class="toca" id="toca" ${abierto ? 'hidden' : ''}>${t('toca')}</p>
+      <div class="resultado ${abierto ? 'ver sin-animacion' : ''}" id="resultado" aria-live="polite">
         <div class="nombre"></div>
         ${r.d ? '<div class="detalles"></div>' : ''}
-        <p class="secreto">🤫 ¡No se lo digas a nadie!</p>
+        <p class="secreto">${t('secreto')}</p>
       </div>
     </section>`;
   // Los nombres van con textContent: nunca se interpretan como HTML.
@@ -591,6 +818,7 @@ async function pintarRevelacion(datos) {
     if ($('#caja').classList.contains('abierta')) return;
     $('#caja').classList.add('abierta');
     $('#toca').hidden = true;
+    resultado.abierto = true;
     setTimeout(() => { $('#resultado').classList.add('ver'); confeti(); }, 350);
   };
 }
@@ -610,24 +838,6 @@ function confeti() {
   }
 }
 
-// ════════════════════ arranque ════════════════════
-function arrancar() {
-  const m = location.hash.match(/^#v=([\w-]+\.[\w-]+)/);
-  if (m) {
-    $('#pie').innerHTML = `<a href="${esc(location.origin + location.pathname)}">¿Querés organizar tu propio sorteo? Es gratis →</a>
-      <span class="enlaces"><a href="seguridad.html">🔒 ¿Es segura esta página?</a></span>`;
-    return pintarRevelacion(m[1]);
-  }
-  if (!window.crypto?.subtle) {
-    $('#app').innerHTML = '<div class="aviso error">Este navegador no permite hacer el sorteo de forma segura. Abrí la página desde Chrome, Safari o Firefox actualizados.</div>';
-    return;
-  }
-  $('#pie').innerHTML = '<span class="enlaces"><button class="enlace" id="como">❓ Cómo se usa</button><a href="seguridad.html">🔒 ¿Es segura esta página?</a></span>';
-  $('#como').onclick = mostrarBienvenida;
-  if (E.sorteo) pintarEnvios(); else pintarFormulario();
-  if (!yaVioLaBienvenida()) mostrarBienvenida();
-}
-
 // ════════════════════ bienvenida (solo la primera vez) ════════════════════
 const CLAVE_BIENVENIDA = 'amigo-secreto:bienvenida-vista';
 
@@ -637,19 +847,77 @@ function yaVioLaBienvenida() {
 
 function mostrarBienvenida() {
   dialogo(`
-    <h2>👋 ¡Hola! Así se usa</h2>
+    <div class="cabecera-dialogo">
+      <h2>${t('bienvenidaTitulo')}</h2>
+      <div class="idiomas" role="group" aria-label="${esc(t('idiomaGrupo'))}">
+        ${IDIOMAS.map((l) => `<button data-idioma="${l}" lang="${l}" aria-pressed="${l === idioma}">${l.toUpperCase()}</button>`).join('')}
+      </div>
+    </div>
     <ol class="pasos-uso">
-      <li><span>Escribí los nombres de quienes participan. El número de WhatsApp es opcional.</span></li>
-      <li><span>Tocá <strong>Sortear</strong>.</span></li>
-      <li><span>Mandale a cada uno su link con el botón verde de WhatsApp.</span></li>
-      <li><span>Cada persona abre su link y ve <strong>solo</strong> a quién le regala. Ni vos te enterás.</span></li>
+      ${t('bienvenidaPasos').map((p) => `<li><span>${p}</span></li>`).join('')}
     </ol>
-    <p class="bienvenida-nota">🔒 El sorteo se hace en tu celular: los nombres no se mandan a ningún servidor. <a href="seguridad.html">Más detalles</a></p>
-    <div class="fila-botones"><button class="btn primario" data-cerrar autofocus>Empezar</button></div>`);
-  // Al cerrarla de cualquier forma (botón, Esc o tocando afuera) no vuelve a aparecer sola.
+    <p class="bienvenida-nota">${t('bienvenidaNota')} <a href="seguridad.html">${t('masDetalles')}</a></p>
+    <div class="fila-botones"><button class="btn primario" data-cerrar autofocus>${t('empezar')}</button></div>`,
+  (d) => {
+    // El selector de arriba queda tapado mientras la bienvenida está abierta: este hace lo mismo.
+    $('.idiomas', d).onclick = (e) => {
+      const b = e.target.closest('[data-idioma]');
+      if (b) cambiarIdioma(b.dataset.idioma);
+    };
+  }, 'bienvenida');
+  // Al cerrarla de cualquier forma (botón o Esc) no vuelve a aparecer sola.
   $('#dialogo').addEventListener('close', () => {
     try { localStorage.setItem(CLAVE_BIENVENIDA, '1'); } catch {}
   }, { once: true });
+}
+
+// ════════════════════ arranque y cambio de idioma ════════════════════
+function pintarEncabezado() {
+  document.documentElement.lang = idioma;
+  $('#titulo').textContent = t('titulo');
+  $('#subtitulo').textContent = resultado ? t('subtituloResultado') : t('subtitulo');
+  if (!resultado) document.title = `${t('titulo')} 🎁`;
+  $('#idiomas').setAttribute('aria-label', t('idiomaGrupo'));
+  document.querySelectorAll('#idiomas button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.idioma === idioma)));
+}
+
+function pintarTodo() {
+  pintarEncabezado();
+  if (resultado) {
+    $('#pie').innerHTML = `<a href="${esc(location.origin + location.pathname)}">${t('organizarPropio')}</a>
+      <span class="enlaces"><a href="seguridad.html">${t('esSegura')}</a></span>`;
+    return pintarRevelacion(resultado.datos);
+  }
+  if (!window.crypto?.subtle) {
+    $('#app').innerHTML = `<div class="aviso error">${t('sinCrypto')}</div>`;
+    return;
+  }
+  $('#pie').innerHTML = `<span class="enlaces"><button class="enlace" id="como">${t('comoSeUsa')}</button><a href="seguridad.html">${t('esSegura')}</a></span>`;
+  $('#como').onclick = mostrarBienvenida;
+  if (E.sorteo) pintarEnvios(); else pintarFormulario();
+}
+
+function cambiarIdioma(nuevo) {
+  if (nuevo === idioma) return;
+  idioma = nuevo;
+  try { localStorage.setItem(CLAVE_IDIOMA, nuevo); } catch {}
+  if (!resultado && mensajeDeFabrica()) { E.mensaje = MENSAJES[idioma]; guardar(); }
+  const conBienvenida = dialogoActual === 'bienvenida';
+  if ($('#dialogo').open && !conBienvenida) $('#dialogo').close();
+  pintarTodo();
+  if (conBienvenida) mostrarBienvenida();
+}
+
+$('#idiomas').onclick = (e) => {
+  const b = e.target.closest('[data-idioma]');
+  if (b) cambiarIdioma(b.dataset.idioma);
+};
+
+function arrancar() {
+  const m = location.hash.match(/^#v=([\w-]+\.[\w-]+)/);
+  if (m) resultado = { datos: m[1], abierto: false };
+  pintarTodo();
+  if (!resultado && window.crypto?.subtle && !yaVioLaBienvenida()) mostrarBienvenida();
 }
 window.addEventListener('hashchange', () => location.reload());
 arrancar();
