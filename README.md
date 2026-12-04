@@ -16,6 +16,7 @@ Sorteo de amigo secreto gratis, desde el celular, sin instalar nada y sin regist
 - **El mensaje de WhatsApp no muestra el resultado**, solo el link. Quien organiza no se entera, salvo que abra los links de los demás.
 - **El sorteo forma un solo círculo:** nadie se regala a sí mismo y no quedan dos personas regalándose entre sí. Se puede marcar parejas que no deben tocarse.
 - **Si cerrás la página**, el sorteo queda guardado en tu navegador para que puedas reenviar links.
+- **"Esta Navidad":** la página muestra cuántos sorteos se hicieron este año y cuántos regalos suman. Lo cuenta un contador propio en Cloudflare (`contador/`) que recibe solo la cantidad de personas de cada sorteo y guarda únicamente los totales por año.
 - **Estadísticas anónimas con [GoatCounter](https://www.goatcounter.com):** solo se cuentan visitas y eventos con nombres fijos (por ejemplo `sorteo-personas-6-10`), con una imagen de 1×1 y sin cargar scripts de afuera. Nunca se mandan nombres, teléfonos, resultados ni links. Se respetan "No rastrear" y el Control Global de Privacidad, y desde `seguridad.html` se puede apagar.
 
 El sorteo está en un solo archivo, `index.html`, publicado con GitHub Pages. En `seguridad.html` está la explicación para el público, en lenguaje simple.

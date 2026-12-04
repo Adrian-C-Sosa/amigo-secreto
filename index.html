@@ -3,8 +3,9 @@
 <head>
 <meta charset="utf-8">
 <!-- Seguridad: la página no puede cargar nada de afuera ni conectarse con ningún servidor.
-     Única excepción: la imagen invisible con la que se cuentan las visitas en GoatCounter (ver seguridad.html). -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: https://amigo-secreto.goatcounter.com; base-uri 'none'; form-action 'none'">
+     Excepciones: la imagen invisible con la que se cuentan las visitas en GoatCounter y el contador
+     propio de sorteos y regalos (ver seguridad.html y contador/). -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: https://amigo-secreto.goatcounter.com; connect-src https://amigo-secreto-contador.adcarso.workers.dev; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Amigo secreto 🎁</title>
 <meta name="description" content="Sorteo de amigo secreto gratis por WhatsApp · Free Secret Santa draw over WhatsApp.">
@@ -97,6 +98,10 @@
   .fichas { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
   .ficha { font-size: .8rem; padding: 3px 10px; border-radius: 99px; border: 1px solid var(--linea); background: #fff; cursor: pointer; font-family: ui-monospace, Menlo, Consolas, monospace; }
 
+  .totales { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; background: var(--papel); border: 1px dashed var(--linea); border-radius: 12px; padding: 10px 14px; margin-bottom: 14px; font-size: .95rem; }
+  .totales .numeros { font-variant-numeric: tabular-nums; }
+  .totales small { color: var(--tenue); font-size: .82rem; flex-basis: 100%; }
+  .totales-resultado { margin-top: 10px; color: var(--suave); font-size: .92rem; }
   .toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%) translateY(20px); background: var(--tinta); color: #fff; padding: 10px 16px; border-radius: 10px; font-size: .92rem; opacity: 0; transition: .25s; pointer-events: none; z-index: 10; max-width: calc(100vw - 32px); }
   .toast.ver { opacity: 1; transform: translateX(-50%); }
 
@@ -277,6 +282,10 @@ const T = {
     esSegura: '🔒 ¿Es segura esta página?',
     comoSeUsa: '❓ Cómo se usa',
     sinCrypto: 'Este navegador no permite hacer el sorteo de forma segura. Abrí la página desde Chrome, Safari o Firefox actualizados.',
+    totalesTitulo: '🎄 Esta Navidad',
+    totalesTexto: (s, r, fs, fr) => `${fs} ${s === 1 ? 'sorteo' : 'sorteos'} · ${fr} ${r === 1 ? 'regalo' : 'regalos'}`,
+    actualizado: (f) => `Actualizado: ${f}`,
+    tuRegaloEsUno: (r) => `🎁 Tu regalo es uno de los ${r} de esta Navidad`,
     bienvenidaTitulo: '👋 ¡Hola! Así se usa',
     bienvenidaPasos: [
       'Escribí los nombres de quienes participan. El número de WhatsApp es opcional.',
@@ -361,6 +370,10 @@ const T = {
     esSegura: '🔒 Is this page safe?',
     comoSeUsa: '❓ How it works',
     sinCrypto: "This browser can't run the draw securely. Open the page in an up-to-date Chrome, Safari or Firefox.",
+    totalesTitulo: '🎄 This Christmas',
+    totalesTexto: (s, r, fs, fr) => `${fs} ${s === 1 ? 'draw' : 'draws'} · ${fr} ${r === 1 ? 'gift' : 'gifts'}`,
+    actualizado: (f) => `Updated ${f}`,
+    tuRegaloEsUno: (r) => `🎁 Your gift is one of ${r} this Christmas`,
     bienvenidaTitulo: '👋 Hi! Here’s how it works',
     bienvenidaPasos: [
       'Type the names of everyone taking part. The WhatsApp number is optional.',
@@ -385,11 +398,14 @@ const t = (clave, ...args) => {
 const GOATCOUNTER = 'amigo-secreto';
 const CLAVE_SIN_ESTADISTICAS = 'amigo-secreto:sin-estadisticas';
 
-function estadisticasActivas() {
-  if (!/^[a-z0-9-]+$/.test(GOATCOUNTER)) return false;
-  // Se respeta "No rastrear" y "Control global de privacidad" del navegador.
+/** Se respeta "No rastrear", "Control global de privacidad" y el botón de seguridad.html. */
+function usuarioPermiteContar() {
   if (navigator.doNotTrack === '1' || window.doNotTrack === '1' || navigator.globalPrivacyControl === true) return false;
   try { return localStorage.getItem(CLAVE_SIN_ESTADISTICAS) !== '1'; } catch { return true; }
+}
+
+function estadisticasActivas() {
+  return /^[a-z0-9-]+$/.test(GOATCOUNTER) && usuarioPermiteContar();
 }
 
 function contar(ruta, evento = false) {
@@ -405,6 +421,59 @@ function contar(ruta, evento = false) {
   }
   q.set('rnd', Math.random().toString(36).slice(2, 10));
   new Image().src = `https://${GOATCOUNTER}.goatcounter.com/count?${q}`;
+}
+
+// ════════════════════ contador público: sorteos y regalos de esta Navidad ════════════════════
+// Un contador propio (contador/worker.js) suma 1 sorteo y N regalos (una persona = un regalo).
+// Solo recibe la cantidad de personas: nunca nombres, teléfonos ni resultados.
+const CONTADOR = 'https://amigo-secreto-contador.adcarso.workers.dev';
+const contadorListo = () => /^https:\/\/[a-z0-9.-]+$/.test(CONTADOR);
+let totales = null; // { sorteos, regalos, actualizado }
+
+async function cargarTotales() {
+  if (!contadorListo()) return;
+  try {
+    const r = await fetch(`${CONTADOR}/totales`, { cache: 'no-store' });
+    if (!r.ok) return;
+    totales = await r.json();
+    pintarTotales();
+  } catch {}
+}
+
+function sumarSorteo(personas) {
+  if (!contadorListo() || !usuarioPermiteContar()) return;
+  // Se ve al instante; después se confirma con los totales reales.
+  if (totales) {
+    totales = { ...totales, sorteos: totales.sorteos + 1, regalos: totales.regalos + personas, actualizado: new Date().toISOString() };
+    pintarTotales();
+  }
+  fetch(`${CONTADOR}/sorteo`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain' },
+    body: JSON.stringify({ personas }),
+    keepalive: true,
+  }).then((r) => { if (r.ok) cargarTotales(); }).catch(() => {});
+}
+
+function pintarTotales() {
+  const caja = $('#totales');
+  if (!caja) return;
+  if (!totales || !totales.sorteos) { caja.hidden = true; return; }
+  const num = (n) => Number(n).toLocaleString(idioma);
+  let fecha = '';
+  try {
+    fecha = new Intl.DateTimeFormat(idioma, { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }).format(new Date(totales.actualizado));
+  } catch {}
+  caja.hidden = false;
+  if (caja.dataset.modo === 'resultado') {
+    caja.textContent = totales.regalos > 1 ? t('tuRegaloEsUno', num(totales.regalos)) : '';
+    caja.hidden = !caja.textContent;
+    return;
+  }
+  caja.innerHTML = `
+    <strong>${t('totalesTitulo')}</strong>
+    <span class="numeros">${esc(t('totalesTexto', totales.sorteos, totales.regalos, num(totales.sorteos), num(totales.regalos)))}</span>
+    ${fecha ? `<small>${esc(t('actualizado', fecha))}</small>` : ''}`;
 }
 
 /** Tamaño del sorteo en rangos, para no mandar ni siquiera el número exacto. */
@@ -539,6 +608,7 @@ function pintarFormulario(errores = []) {
   const app = $('#app');
   app.onclick = null; // el de la pantalla de envíos
   app.innerHTML = `
+    <div class="totales" id="totales" hidden></div>
     ${errores.length ? `<div class="aviso error" id="errores"><strong>${t('antesDeSortear')}</strong><ul>${errores.map((e) => `<li>${esc(e)}</li>`).join('')}</ul></div>` : ''}
 
     <section class="tarjeta">
@@ -612,6 +682,7 @@ function pintarFormulario(errores = []) {
   $('#agregar-pareja').onclick = () => { E.parejas.push(['', '']); guardar(); pintarParejas(); };
   $('#sortear').onclick = hacerSorteo;
   if (errores.length) $('#errores').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  pintarTotales();
 }
 
 function agregarPersona(nombre = '', tel = '') {
@@ -699,6 +770,7 @@ async function hacerSorteo() {
   E.sorteo = { fecha: new Date().toISOString(), envios };
   guardar();
   contar('sorteo-hecho', true);
+  sumarSorteo(envios.length);
   contar(`sorteo-personas-${rangoPersonas(envios.length)}`, true);
   pintarEnvios();
   window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -723,6 +795,7 @@ function pintarEnvios() {
   const hechos = s.envios.filter((x) => x.enviado).length;
   const total = s.envios.length;
   $('#app').innerHTML = `
+    <div class="totales" id="totales" hidden></div>
     <section class="tarjeta">
       <h2>${t('listo')}</h2>
       <p class="ayuda">${esc(t('listoAyuda', E.grupo, total))}</p>
@@ -756,6 +829,7 @@ function pintarEnvios() {
     <div class="aviso cuidado">${t('noAbras')}</div>
     <p style="text-align:center"><button class="enlace peligro" id="nuevo">${t('nuevo')}</button></p>`;
 
+  pintarTotales();
   const lista = $('#app');
   lista.onclick = async (e) => {
     const fila = e.target.closest('.envio');
@@ -843,6 +917,7 @@ async function pintarRevelacion(datos) {
         <div class="nombre"></div>
         ${r.d ? '<div class="detalles"></div>' : ''}
         <p class="secreto">${t('secreto')}</p>
+        <p class="totales-resultado" id="totales" data-modo="resultado" hidden></p>
       </div>
     </section>`;
   // Los nombres van con textContent: nunca se interpretan como HTML.
@@ -850,6 +925,7 @@ async function pintarRevelacion(datos) {
   $('.grupo').textContent = r.g;
   $('.resultado .nombre').textContent = r.a;
   if (r.d) $('.detalles').textContent = r.d;
+  pintarTotales();
   $('#caja').onclick = () => {
     if ($('#caja').classList.contains('abierta')) return;
     $('#caja').classList.add('abierta');
@@ -955,6 +1031,7 @@ function arrancar() {
   if (m) resultado = { datos: m[1], abierto: false };
   // Se cuenta con un nombre fijo: el link de cada persona nunca se manda.
   contar(resultado ? '/resultado' : '/');
+  cargarTotales();
   pintarTodo();
   if (!resultado && window.crypto?.subtle && !yaVioLaBienvenida()) mostrarBienvenida();
 }

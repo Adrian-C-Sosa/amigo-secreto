@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- Igual que la página del sorteo: no puede cargar nada de afuera ni mandar datos a ningún servidor. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: https://amigo-secreto.goatcounter.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: https://amigo-secreto.goatcounter.com; connect-src https://amigo-secreto-contador.adcarso.workers.dev; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>¿Es segura esta página? · Amigo secreto</title>
 <meta name="description" content="Cómo funciona el sorteo y por qué los nombres no se guardan en ningún servidor · How the draw works and why names are never stored on a server.">
@@ -99,7 +99,7 @@
       <li>El sorteo se hace en tu propio celular, no en internet.</li>
       <li>Los nombres y los resultados no se mandan a ningún servidor.</li>
       <li>Nadie más puede ver tus sorteos, tampoco quien hizo esta página.</li>
-      <li>No hay publicidad ni cookies. Solo contamos visitas de forma anónima, sin nombres (<a href="#estadisticas">ver cómo</a>).</li>
+      <li>No hay publicidad ni cookies. Solo contamos visitas y sorteos de forma anónima, sin nombres (<a href="#estadisticas">ver cómo</a>).</li>
     </ul>
   </section>
 
@@ -107,7 +107,7 @@
     <span class="icono" aria-hidden="true">📱</span>
     <h2>¿Dónde se hace el sorteo?</h2>
     <p>En tu celular o computadora. La página es como una calculadora: una vez que se abre, hace todo por su cuenta, sin mandarle nada a nadie.</p>
-    <p>Además, la página tiene una regla que le impide al navegador conectarse por detrás con otros sitios. Hay solo dos excepciones: abrir WhatsApp cuando vos tocás el botón, y avisarle a un contador de visitas que alguien usó la página (te lo explicamos <a href="#estadisticas">más abajo</a>).</p>
+    <p>Además, la página tiene una regla que le impide al navegador conectarse por detrás con otros sitios. Hay solo tres excepciones: abrir WhatsApp cuando vos tocás el botón, avisarle a un contador de visitas que alguien usó la página, y sumar tu sorteo a los números de "Esta Navidad" (te lo explicamos <a href="#estadisticas">más abajo</a>).</p>
   </section>
 
   <section class="pregunta">
@@ -161,11 +161,21 @@
     </ul>
     <p>Si tu navegador tiene activado <strong>"No rastrear"</strong> o el <strong>Control Global de Privacidad</strong>, la página no cuenta nada. También podés apagarlo acá:</p>
     <button class="btn interruptor" data-estadisticas>
-      <span class="si-cuenta">🙈 No contar mis visitas en este dispositivo</span>
-      <span class="no-cuenta" hidden>📊 Volver a contar mis visitas</span>
+      <span class="si-cuenta">🙈 No contar mis visitas ni mis sorteos en este dispositivo</span>
+      <span class="no-cuenta" hidden>📊 Volver a contar mis visitas y sorteos</span>
     </button>
     <p class="listo estado-estadisticas" hidden>✓ Listo: desde este dispositivo no se cuenta nada.</p>
     <p class="listo dnt" hidden>✓ Tu navegador pide no ser rastreado, así que desde acá no se cuenta nada.</p>
+  </section>
+
+  <section class="pregunta" id="navidad">
+    <span class="icono" aria-hidden="true">🎄</span>
+    <h2>¿Qué son los números de "Esta Navidad"?</h2>
+    <p>Arriba del sorteo se ve cuántos sorteos se hicieron este año con la página y cuántos regalos suman (cada persona de cada sorteo es un regalo), con la fecha y hora del último.</p>
+    <p>Para eso, cuando alguien sortea, la página le avisa a un contador propio <strong>un solo número: cuántas personas participan</strong>. El contador suma 1 sorteo y esa cantidad de regalos, y no guarda nada más que esos totales.</p>
+    <p class="nunca">🚫 El contador <strong>nunca</strong> recibe nombres, números de teléfono, resultados ni links.</p>
+    <p>Corre en Cloudflare, y como cualquier sitio, recibe tu dirección de internet (IP) al conectarse. El contador no la guarda y tiene apagado el registro de actividad. Su código también es público: <a href="https://github.com/Adrian-C-Sosa/amigo-secreto/blob/main/contador/worker.js">contador/worker.js</a>.</p>
+    <p>Si apagás el conteo con el botón de arriba, o tu navegador pide no ser rastreado, tus sorteos no se suman. Igual vas a ver los números, porque leerlos no manda nada tuyo.</p>
   </section>
 
   <section class="pregunta">
@@ -186,8 +196,9 @@
     <summary>Para quienes saben de tecnología</summary>
     <ul>
       <li><strong>Sin servidor:</strong> es un sitio estático en GitHub Pages. No hay backend, base de datos, cuentas, cookies ni scripts de terceros.</li>
-      <li><strong>Política de seguridad de contenido:</strong> <code>default-src 'none'</code> sin <code>connect-src</code>, así que el navegador bloquea <code>fetch</code>, XHR, WebSocket y <code>sendBeacon</code>. Las imágenes solo pueden venir del propio sitio o de <code>amigo-secreto.goatcounter.com</code>. La navegación no la limita (así se abren los links de WhatsApp).</li>
+      <li><strong>Política de seguridad de contenido:</strong> <code>default-src 'none'</code> y <code>connect-src</code> limitado al contador propio, así que el navegador bloquea <code>fetch</code>, XHR, WebSocket y <code>sendBeacon</code> hacia cualquier otro sitio. Las imágenes solo pueden venir del propio sitio o de <code>amigo-secreto.goatcounter.com</code>. La navegación no la limita (así se abren los links de WhatsApp).</li>
       <li><strong>Estadísticas:</strong> no se carga el script de GoatCounter. La página pide una imagen de 1×1 a <code>/count</code> con <code>p</code> (una ruta fija como <code>/resultado</code> o un evento como <code>sorteo-personas-6-10</code>), <code>e</code>, <code>r</code> (solo el origen del sitio de referencia) y <code>rnd</code>. Nunca usa <code>location.href</code>, así que el fragmento con el resultado no se envía. Se respetan <code>navigator.doNotTrack</code> y <code>navigator.globalPrivacyControl</code>, y el botón de arriba guarda la preferencia en <code>localStorage</code>.</li>
+      <li><strong>Contador de sorteos:</strong> un Cloudflare Worker con una base D1 (<code>contador/worker.js</code>, <code>contador/esquema.sql</code>). <code>POST /sorteo</code> recibe solo <code>{"personas": N}</code> (entero de 3 a 100), acepta únicamente pedidos con <code>Origin</code> de esta página y suma con un único <code>INSERT … ON CONFLICT DO UPDATE</code> atómico. <code>GET /totales</code> devuelve los totales del año. La tabla tiene solo <code>anio</code>, <code>sorteos</code>, <code>regalos</code> y <code>actualizado</code>. Workers Logs está desactivado.</li>
       <li><strong>Sorteo:</strong> permutación con Fisher-Yates usando <code>crypto.getRandomValues</code> sin sesgo de módulo. Se arma un ciclo único (A→B→…→A) y se descartan los que violan las parejas incompatibles.</li>
       <li><strong>Links:</strong> el resultado de cada persona se cifra con AES-GCM de 128 bits, con una llave e IV aleatorios por persona (WebCrypto). Los datos cifrados y la llave van en el fragmento de la URL (<code>#v=…</code>), que los navegadores no envían en los pedidos HTTP. El cifrado evita que el resultado se lea a simple vista en el link; quien tenga el link completo puede abrirlo.</li>
       <li><strong>Almacenamiento:</strong> solo el organizador guarda el último sorteo en <code>localStorage</code> de su navegador. La página de revelación no escribe nada.</li>
@@ -206,7 +217,7 @@
       <li>The draw happens on your own phone, not on the internet.</li>
       <li>Names and results aren't sent to any server.</li>
       <li>Nobody else can see your draws, not even whoever made this page.</li>
-      <li>No ads, no cookies. We only count visits anonymously, without names (<a href="#statistics">see how</a>).</li>
+      <li>No ads, no cookies. We only count visits and draws anonymously, without names (<a href="#statistics">see how</a>).</li>
     </ul>
   </section>
 
@@ -214,7 +225,7 @@
     <span class="icono" aria-hidden="true">📱</span>
     <h2>Where does the draw happen?</h2>
     <p>On your phone or computer. The page works like a calculator: once it's open, it does everything on its own without sending anything to anyone.</p>
-    <p>The page also has a rule that stops the browser from quietly connecting to other sites in the background. There are only two exceptions: opening WhatsApp when you tap the button, and telling a visit counter that someone used the page (explained <a href="#statistics">below</a>).</p>
+    <p>The page also has a rule that stops the browser from quietly connecting to other sites in the background. There are only three exceptions: opening WhatsApp when you tap the button, telling a visit counter that someone used the page, and adding your draw to the "This Christmas" numbers (explained <a href="#statistics">below</a>).</p>
   </section>
 
   <section class="pregunta">
@@ -268,11 +279,21 @@
     </ul>
     <p>If your browser has <strong>"Do Not Track"</strong> or <strong>Global Privacy Control</strong> turned on, the page counts nothing. You can also turn it off here:</p>
     <button class="btn interruptor" data-estadisticas>
-      <span class="si-cuenta">🙈 Don't count my visits on this device</span>
-      <span class="no-cuenta" hidden>📊 Count my visits again</span>
+      <span class="si-cuenta">🙈 Don't count my visits or draws on this device</span>
+      <span class="no-cuenta" hidden>📊 Count my visits and draws again</span>
     </button>
     <p class="listo estado-estadisticas" hidden>✓ Done: nothing is counted from this device.</p>
     <p class="listo dnt" hidden>✓ Your browser asks not to be tracked, so nothing is counted from here.</p>
+  </section>
+
+  <section class="pregunta" id="christmas">
+    <span class="icono" aria-hidden="true">🎄</span>
+    <h2>What are the "This Christmas" numbers?</h2>
+    <p>Above the draw you can see how many draws were made with the page this year and how many gifts they add up to (each person in each draw is one gift), with the date and time of the latest one.</p>
+    <p>To do that, when someone draws names, the page tells our own counter <strong>a single number: how many people are taking part</strong>. The counter adds 1 draw and that many gifts, and stores nothing but those totals.</p>
+    <p class="nunca">🚫 The counter <strong>never</strong> receives names, phone numbers, results or links.</p>
+    <p>It runs on Cloudflare and, like any site, receives your internet address (IP) when it connects. The counter doesn't store it and has activity logging turned off. Its code is public too: <a href="https://github.com/Adrian-C-Sosa/amigo-secreto/blob/main/contador/worker.js">contador/worker.js</a>.</p>
+    <p>If you turn counting off with the button above, or your browser asks not to be tracked, your draws aren't added. You'll still see the numbers, because reading them sends nothing about you.</p>
   </section>
 
   <section class="pregunta">
@@ -293,8 +314,9 @@
     <summary>For the technically minded</summary>
     <ul>
       <li><strong>No server:</strong> it's a static site on GitHub Pages. No backend, database, accounts, cookies or third-party scripts.</li>
-      <li><strong>Content Security Policy:</strong> <code>default-src 'none'</code> with no <code>connect-src</code>, so the browser blocks <code>fetch</code>, XHR, WebSocket and <code>sendBeacon</code>. Images can only come from the site itself or <code>amigo-secreto.goatcounter.com</code>. Navigation isn't restricted (that's how WhatsApp links open).</li>
+      <li><strong>Content Security Policy:</strong> <code>default-src 'none'</code> with <code>connect-src</code> limited to our own counter, so the browser blocks <code>fetch</code>, XHR, WebSocket and <code>sendBeacon</code> to any other site. Images can only come from the site itself or <code>amigo-secreto.goatcounter.com</code>. Navigation isn't restricted (that's how WhatsApp links open).</li>
       <li><strong>Statistics:</strong> GoatCounter's script isn't loaded. The page requests a 1×1 image from <code>/count</code> with <code>p</code> (a fixed path like <code>/resultado</code> or an event like <code>sorteo-personas-6-10</code>), <code>e</code>, <code>r</code> (only the referring site's origin) and <code>rnd</code>. It never uses <code>location.href</code>, so the fragment holding the result is never sent. <code>navigator.doNotTrack</code> and <code>navigator.globalPrivacyControl</code> are respected, and the button above stores the preference in <code>localStorage</code>.</li>
+      <li><strong>Draw counter:</strong> a Cloudflare Worker with a D1 database (<code>contador/worker.js</code>, <code>contador/esquema.sql</code>). <code>POST /sorteo</code> receives only <code>{"personas": N}</code> (an integer from 3 to 100), accepts only requests whose <code>Origin</code> is this page, and adds with a single atomic <code>INSERT … ON CONFLICT DO UPDATE</code>. <code>GET /totales</code> returns the year's totals. The table only has <code>anio</code>, <code>sorteos</code>, <code>regalos</code> and <code>actualizado</code>. Workers Logs is turned off.</li>
       <li><strong>Draw:</strong> Fisher-Yates permutation using <code>crypto.getRandomValues</code> without modulo bias. It builds a single cycle (A→B→…→A) and discards cycles that break the excluded pairs.</li>
       <li><strong>Links:</strong> each person's result is encrypted with 128-bit AES-GCM, with a random key and IV per person (WebCrypto). The ciphertext and the key go in the URL fragment (<code>#v=…</code>), which browsers don't send in HTTP requests. Encryption keeps the result from being readable at a glance in the link; anyone with the full link can open it.</li>
       <li><strong>Storage:</strong> only the organizer saves the last draw, in their browser's <code>localStorage</code>. The reveal page writes nothing.</li>
