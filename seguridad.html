@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- Igual que la página del sorteo: no puede cargar nada de afuera ni mandar datos a ningún servidor. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: https://amigo-secreto.goatcounter.com; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>¿Es segura esta página? · Amigo secreto</title>
 <meta name="description" content="Cómo funciona el sorteo y por qué los nombres no se guardan en ningún servidor · How the draw works and why names are never stored on a server.">
@@ -47,6 +47,11 @@
 
   .pregunta { background: var(--papel); border: 1px solid var(--linea); border-radius: 14px; padding: 18px 20px; margin-bottom: 12px; }
   .pregunta .icono { font-size: 1.6rem; float: right; margin: -2px 0 0 10px; }
+  .lista { margin: 4px 0 12px; padding-left: 22px; }
+  .lista li { margin-bottom: 4px; }
+  .nunca { background: var(--verde-claro); border-radius: 10px; padding: 10px 14px; color: #123d2c; }
+  .btn.interruptor { color: var(--tinta); }
+  .btn.interruptor:hover { border-color: var(--verde); }
   .ojo { background: var(--oro-claro); border: 1px solid #ead39c; color: #5e430a; border-radius: 10px; padding: 10px 14px; margin-top: 10px; font-size: .95rem; }
 
   .sobre { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; margin: 14px 0 6px; font-size: .9rem; color: var(--suave); text-align: center; }
@@ -94,7 +99,7 @@
       <li>El sorteo se hace en tu propio celular, no en internet.</li>
       <li>Los nombres y los resultados no se mandan a ningún servidor.</li>
       <li>Nadie más puede ver tus sorteos, tampoco quien hizo esta página.</li>
-      <li>No hay publicidad, ni cookies, ni nada que te siga.</li>
+      <li>No hay publicidad ni cookies. Solo contamos visitas de forma anónima, sin nombres (<a href="#estadisticas">ver cómo</a>).</li>
     </ul>
   </section>
 
@@ -102,7 +107,7 @@
     <span class="icono" aria-hidden="true">📱</span>
     <h2>¿Dónde se hace el sorteo?</h2>
     <p>En tu celular o computadora. La página es como una calculadora: una vez que se abre, hace todo por su cuenta, sin mandarle nada a nadie.</p>
-    <p>Además, la página tiene una regla que le impide al navegador conectarse por detrás con otros sitios. Lo único que abre son los links de WhatsApp, y solo cuando vos tocás el botón.</p>
+    <p>Además, la página tiene una regla que le impide al navegador conectarse por detrás con otros sitios. Hay solo dos excepciones: abrir WhatsApp cuando vos tocás el botón, y avisarle a un contador de visitas que alguien usó la página (te lo explicamos <a href="#estadisticas">más abajo</a>).</p>
   </section>
 
   <section class="pregunta">
@@ -135,6 +140,34 @@
     <p style="margin-top:12px">Si abriste un link para ver tu resultado, la página no guarda nada. El link queda en tu chat de WhatsApp y en el historial del navegador, como cualquier link.</p>
   </section>
 
+  <section class="pregunta" id="estadisticas">
+    <span class="icono" aria-hidden="true">📊</span>
+    <h2>¿Cuentan las visitas?</h2>
+    <p>Sí, de forma anónima, para saber cuánta gente usa la página. Para eso usamos <strong>GoatCounter</strong>, un servicio de estadísticas de código abierto hecho para respetar la privacidad.</p>
+    <p>Lo único que la página le avisa es:</p>
+    <ul class="lista">
+      <li>que alguien abrió la página del sorteo, la de un resultado o esta;</li>
+      <li>que se hizo un sorteo y de más o menos cuántas personas (por ejemplo, "de 6 a 10");</li>
+      <li>que alguien tocó <em>Enviar</em> o abrió su regalo;</li>
+      <li>de qué sitio llegaste, si viniste desde otro (por ejemplo, linkedin.com).</li>
+    </ul>
+    <p class="nunca">🚫 <strong>Nunca</strong> le manda nombres, números de teléfono, resultados ni el link de nadie.</p>
+    <p>Como pasa con cualquier sitio que visitás, GoatCounter recibe tu dirección de internet (IP) y el tipo de navegador. Según <a href="https://www.goatcounter.com/privacy">su política de privacidad</a>:</p>
+    <ul class="lista">
+      <li>no guarda tu IP: la usa un momento para saber el país y para no contar dos veces la misma visita, y la olvida a las 8 horas;</li>
+      <li>del navegador guarda solo el nombre y el sistema (por ejemplo, "Firefox" y "Windows");</li>
+      <li>no usa cookies ni guarda nada en tu celular;</li>
+      <li>no comparte los datos con nadie.</li>
+    </ul>
+    <p>Si tu navegador tiene activado <strong>"No rastrear"</strong> o el <strong>Control Global de Privacidad</strong>, la página no cuenta nada. También podés apagarlo acá:</p>
+    <button class="btn interruptor" data-estadisticas>
+      <span class="si-cuenta">🙈 No contar mis visitas en este dispositivo</span>
+      <span class="no-cuenta" hidden>📊 Volver a contar mis visitas</span>
+    </button>
+    <p class="listo estado-estadisticas" hidden>✓ Listo: desde este dispositivo no se cuenta nada.</p>
+    <p class="listo dnt" hidden>✓ Tu navegador pide no ser rastreado, así que desde acá no se cuenta nada.</p>
+  </section>
+
   <section class="pregunta">
     <span class="icono" aria-hidden="true">🌐</span>
     <h2>¿Y GitHub y WhatsApp?</h2>
@@ -152,8 +185,9 @@
   <details class="tecnico">
     <summary>Para quienes saben de tecnología</summary>
     <ul>
-      <li><strong>Sin servidor:</strong> es un sitio estático en GitHub Pages. No hay backend, base de datos, cuentas, cookies, analíticas ni recursos de terceros.</li>
-      <li><strong>Política de seguridad de contenido:</strong> <code>default-src 'none'</code> sin <code>connect-src</code>, así que el navegador bloquea <code>fetch</code>, XHR, WebSocket y <code>sendBeacon</code>, y no se puede cargar nada de otro origen. La navegación no la limita (así se abren los links de WhatsApp).</li>
+      <li><strong>Sin servidor:</strong> es un sitio estático en GitHub Pages. No hay backend, base de datos, cuentas, cookies ni scripts de terceros.</li>
+      <li><strong>Política de seguridad de contenido:</strong> <code>default-src 'none'</code> sin <code>connect-src</code>, así que el navegador bloquea <code>fetch</code>, XHR, WebSocket y <code>sendBeacon</code>. Las imágenes solo pueden venir del propio sitio o de <code>amigo-secreto.goatcounter.com</code>. La navegación no la limita (así se abren los links de WhatsApp).</li>
+      <li><strong>Estadísticas:</strong> no se carga el script de GoatCounter. La página pide una imagen de 1×1 a <code>/count</code> con <code>p</code> (una ruta fija como <code>/resultado</code> o un evento como <code>sorteo-personas-6-10</code>), <code>e</code>, <code>r</code> (solo el origen del sitio de referencia) y <code>rnd</code>. Nunca usa <code>location.href</code>, así que el fragmento con el resultado no se envía. Se respetan <code>navigator.doNotTrack</code> y <code>navigator.globalPrivacyControl</code>, y el botón de arriba guarda la preferencia en <code>localStorage</code>.</li>
       <li><strong>Sorteo:</strong> permutación con Fisher-Yates usando <code>crypto.getRandomValues</code> sin sesgo de módulo. Se arma un ciclo único (A→B→…→A) y se descartan los que violan las parejas incompatibles.</li>
       <li><strong>Links:</strong> el resultado de cada persona se cifra con AES-GCM de 128 bits, con una llave e IV aleatorios por persona (WebCrypto). Los datos cifrados y la llave van en el fragmento de la URL (<code>#v=…</code>), que los navegadores no envían en los pedidos HTTP. El cifrado evita que el resultado se lea a simple vista en el link; quien tenga el link completo puede abrirlo.</li>
       <li><strong>Almacenamiento:</strong> solo el organizador guarda el último sorteo en <code>localStorage</code> de su navegador. La página de revelación no escribe nada.</li>
@@ -172,7 +206,7 @@
       <li>The draw happens on your own phone, not on the internet.</li>
       <li>Names and results aren't sent to any server.</li>
       <li>Nobody else can see your draws, not even whoever made this page.</li>
-      <li>No ads, no cookies, nothing that tracks you.</li>
+      <li>No ads, no cookies. We only count visits anonymously, without names (<a href="#statistics">see how</a>).</li>
     </ul>
   </section>
 
@@ -180,7 +214,7 @@
     <span class="icono" aria-hidden="true">📱</span>
     <h2>Where does the draw happen?</h2>
     <p>On your phone or computer. The page works like a calculator: once it's open, it does everything on its own without sending anything to anyone.</p>
-    <p>The page also has a rule that stops the browser from quietly connecting to other sites in the background. The only thing it opens is WhatsApp links, and only when you tap the button.</p>
+    <p>The page also has a rule that stops the browser from quietly connecting to other sites in the background. There are only two exceptions: opening WhatsApp when you tap the button, and telling a visit counter that someone used the page (explained <a href="#statistics">below</a>).</p>
   </section>
 
   <section class="pregunta">
@@ -213,6 +247,34 @@
     <p style="margin-top:12px">If you opened a link to see your result, the page doesn't save anything. The link stays in your WhatsApp chat and your browser history, like any other link.</p>
   </section>
 
+  <section class="pregunta" id="statistics">
+    <span class="icono" aria-hidden="true">📊</span>
+    <h2>Do you count visits?</h2>
+    <p>Yes, anonymously, to know how many people use the page. For that we use <strong>GoatCounter</strong>, an open-source statistics service built to respect privacy.</p>
+    <p>The only things the page tells it are:</p>
+    <ul class="lista">
+      <li>that someone opened the draw page, a result page, or this one;</li>
+      <li>that a draw was made and roughly how many people were in it (for example, "6 to 10");</li>
+      <li>that someone tapped <em>Send</em> or opened their gift;</li>
+      <li>which site you came from, if you came from another one (for example, linkedin.com).</li>
+    </ul>
+    <p class="nunca">🚫 It <strong>never</strong> sends names, phone numbers, results or anyone's link.</p>
+    <p>As with any site you visit, GoatCounter receives your internet address (IP) and browser type. According to <a href="https://www.goatcounter.com/privacy">its privacy policy</a>:</p>
+    <ul class="lista">
+      <li>it doesn't store your IP: it uses it briefly to work out the country and to avoid counting the same visit twice, and forgets it after 8 hours;</li>
+      <li>from your browser it only keeps the name and system (for example, "Firefox" and "Windows");</li>
+      <li>it uses no cookies and stores nothing on your phone;</li>
+      <li>it doesn't share the data with anyone.</li>
+    </ul>
+    <p>If your browser has <strong>"Do Not Track"</strong> or <strong>Global Privacy Control</strong> turned on, the page counts nothing. You can also turn it off here:</p>
+    <button class="btn interruptor" data-estadisticas>
+      <span class="si-cuenta">🙈 Don't count my visits on this device</span>
+      <span class="no-cuenta" hidden>📊 Count my visits again</span>
+    </button>
+    <p class="listo estado-estadisticas" hidden>✓ Done: nothing is counted from this device.</p>
+    <p class="listo dnt" hidden>✓ Your browser asks not to be tracked, so nothing is counted from here.</p>
+  </section>
+
   <section class="pregunta">
     <span class="icono" aria-hidden="true">🌐</span>
     <h2>What about GitHub and WhatsApp?</h2>
@@ -230,8 +292,9 @@
   <details class="tecnico">
     <summary>For the technically minded</summary>
     <ul>
-      <li><strong>No server:</strong> it's a static site on GitHub Pages. No backend, database, accounts, cookies, analytics or third-party resources.</li>
-      <li><strong>Content Security Policy:</strong> <code>default-src 'none'</code> with no <code>connect-src</code>, so the browser blocks <code>fetch</code>, XHR, WebSocket and <code>sendBeacon</code>, and nothing can load from another origin. Navigation isn't restricted (that's how WhatsApp links open).</li>
+      <li><strong>No server:</strong> it's a static site on GitHub Pages. No backend, database, accounts, cookies or third-party scripts.</li>
+      <li><strong>Content Security Policy:</strong> <code>default-src 'none'</code> with no <code>connect-src</code>, so the browser blocks <code>fetch</code>, XHR, WebSocket and <code>sendBeacon</code>. Images can only come from the site itself or <code>amigo-secreto.goatcounter.com</code>. Navigation isn't restricted (that's how WhatsApp links open).</li>
+      <li><strong>Statistics:</strong> GoatCounter's script isn't loaded. The page requests a 1×1 image from <code>/count</code> with <code>p</code> (a fixed path like <code>/resultado</code> or an event like <code>sorteo-personas-6-10</code>), <code>e</code>, <code>r</code> (only the referring site's origin) and <code>rnd</code>. It never uses <code>location.href</code>, so the fragment holding the result is never sent. <code>navigator.doNotTrack</code> and <code>navigator.globalPrivacyControl</code> are respected, and the button above stores the preference in <code>localStorage</code>.</li>
       <li><strong>Draw:</strong> Fisher-Yates permutation using <code>crypto.getRandomValues</code> without modulo bias. It builds a single cycle (A→B→…→A) and discards cycles that break the excluded pairs.</li>
       <li><strong>Links:</strong> each person's result is encrypted with 128-bit AES-GCM, with a random key and IV per person (WebCrypto). The ciphertext and the key go in the URL fragment (<code>#v=…</code>), which browsers don't send in HTTP requests. Encryption keeps the result from being readable at a glance in the link; anyone with the full link can open it.</li>
       <li><strong>Storage:</strong> only the organizer saves the last draw, in their browser's <code>localStorage</code>. The reveal page writes nothing.</li>
@@ -286,11 +349,50 @@ document.getElementById('volver').addEventListener('click', (e) => {
   }
 });
 
-// Borra lo que guardó el sorteo (no el idioma elegido, que no es un dato del sorteo).
+// ═══ Estadísticas anónimas (misma lógica que index.html: ver la explicación en la página) ═══
+const GOATCOUNTER = 'amigo-secreto';
+const CLAVE_SIN_ESTADISTICAS = 'amigo-secreto:sin-estadisticas';
+const navegadorPideNoRastrear = () => navigator.doNotTrack === '1' || window.doNotTrack === '1' || navigator.globalPrivacyControl === true;
+const apagadoAca = () => { try { return localStorage.getItem(CLAVE_SIN_ESTADISTICAS) === '1'; } catch { return false; } };
+
+function contar(ruta) {
+  if (!/^[a-z0-9-]+$/.test(GOATCOUNTER) || navegadorPideNoRastrear() || apagadoAca()) return;
+  const q = new URLSearchParams({ p: ruta });
+  try {
+    const r = new URL(document.referrer);
+    if (r.origin !== location.origin) q.set('r', r.origin);
+  } catch {}
+  q.set('rnd', Math.random().toString(36).slice(2, 10));
+  new Image().src = `https://${GOATCOUNTER}.goatcounter.com/count?${q}`;
+}
+
+function pintarEstadisticas() {
+  const dnt = navegadorPideNoRastrear();
+  const apagado = apagadoAca();
+  document.querySelectorAll('[data-estadisticas]').forEach((b) => {
+    b.hidden = dnt;
+    b.querySelector('.si-cuenta').hidden = apagado;
+    b.querySelector('.no-cuenta').hidden = !apagado;
+  });
+  document.querySelectorAll('.estado-estadisticas').forEach((p) => (p.hidden = dnt || !apagado));
+  document.querySelectorAll('.dnt').forEach((p) => (p.hidden = !dnt));
+}
+
+document.querySelectorAll('[data-estadisticas]').forEach((b) => b.addEventListener('click', () => {
+  try {
+    if (apagadoAca()) localStorage.removeItem(CLAVE_SIN_ESTADISTICAS);
+    else localStorage.setItem(CLAVE_SIN_ESTADISTICAS, '1');
+  } catch {}
+  pintarEstadisticas();
+}));
+pintarEstadisticas();
+contar('/seguridad');
+
+// Borra lo que guardó el sorteo. No toca las preferencias (idioma y estadísticas), que no son datos del sorteo.
 document.querySelectorAll('.borrar').forEach((boton) => boton.addEventListener('click', () => {
   try {
     Object.keys(localStorage)
-      .filter((k) => k.startsWith('amigo-secreto:') && k !== CLAVE_IDIOMA)
+      .filter((k) => k.startsWith('amigo-secreto:') && k !== CLAVE_IDIOMA && k !== CLAVE_SIN_ESTADISTICAS)
       .forEach((k) => localStorage.removeItem(k));
   } catch {}
   document.querySelectorAll('.borrar').forEach((b) => (b.hidden = true));

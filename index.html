@@ -2,8 +2,9 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<!-- Seguridad: la página no puede cargar nada de afuera ni mandar datos a ningún servidor. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<!-- Seguridad: la página no puede cargar nada de afuera ni conectarse con ningún servidor.
+     Única excepción: la imagen invisible con la que se cuentan las visitas en GoatCounter (ver seguridad.html). -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: https://amigo-secreto.goatcounter.com; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Amigo secreto 🎁</title>
 <meta name="description" content="Sorteo de amigo secreto gratis por WhatsApp · Free Secret Santa draw over WhatsApp.">
@@ -377,6 +378,38 @@ const t = (clave, ...args) => {
   return typeof v === 'function' ? v(...args) : v;
 };
 
+// ════════════════════ estadísticas anónimas (GoatCounter) ════════════════════
+// Solo se cuentan visitas y eventos con nombres fijos ("sorteo-hecho", "resultado-abierto"…).
+// Nunca se manda un nombre, un teléfono, un resultado ni el link (la parte después del # no sale de acá).
+// Se usa una imagen invisible de 1×1, sin cargar ningún script de afuera.
+const GOATCOUNTER = 'amigo-secreto';
+const CLAVE_SIN_ESTADISTICAS = 'amigo-secreto:sin-estadisticas';
+
+function estadisticasActivas() {
+  if (!/^[a-z0-9-]+$/.test(GOATCOUNTER)) return false;
+  // Se respeta "No rastrear" y "Control global de privacidad" del navegador.
+  if (navigator.doNotTrack === '1' || window.doNotTrack === '1' || navigator.globalPrivacyControl === true) return false;
+  try { return localStorage.getItem(CLAVE_SIN_ESTADISTICAS) !== '1'; } catch { return true; }
+}
+
+function contar(ruta, evento = false) {
+  if (!estadisticasActivas()) return;
+  const q = new URLSearchParams({ p: ruta });
+  if (evento) q.set('e', '1');
+  else {
+    // Solo el sitio desde el que llegaste (por ejemplo https://www.linkedin.com), nunca una dirección completa.
+    try {
+      const r = new URL(document.referrer);
+      if (r.origin !== location.origin) q.set('r', r.origin);
+    } catch {}
+  }
+  q.set('rnd', Math.random().toString(36).slice(2, 10));
+  new Image().src = `https://${GOATCOUNTER}.goatcounter.com/count?${q}`;
+}
+
+/** Tamaño del sorteo en rangos, para no mandar ni siquiera el número exacto. */
+const rangoPersonas = (n) => (n <= 5 ? '3-5' : n <= 10 ? '6-10' : n <= 20 ? '11-20' : '21+');
+
 // ════════════════════ utilidades ════════════════════
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -665,6 +698,8 @@ async function hacerSorteo() {
   envios.sort((x, y) => orden.get(x.id) - orden.get(y.id));
   E.sorteo = { fecha: new Date().toISOString(), envios };
   guardar();
+  contar('sorteo-hecho', true);
+  contar(`sorteo-personas-${rangoPersonas(envios.length)}`, true);
   pintarEnvios();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -727,6 +762,7 @@ function pintarEnvios() {
     const envio = fila && s.envios.find((x) => x.id === fila.dataset.id);
     if (envio && e.target.closest('.enviar')) {
       // Se marca como enviado al tocar: WhatsApp se abre en otra pestaña o en la app.
+      if (!envio.enviado) contar('whatsapp-enviar', true);
       envio.enviado = true;
       guardar();
       setTimeout(pintarEnvios, 400);
@@ -819,6 +855,7 @@ async function pintarRevelacion(datos) {
     $('#caja').classList.add('abierta');
     $('#toca').hidden = true;
     resultado.abierto = true;
+    contar('resultado-abierto', true);
     setTimeout(() => { $('#resultado').classList.add('ver'); confeti(); }, 350);
   };
 }
@@ -916,6 +953,8 @@ $('#idiomas').onclick = (e) => {
 function arrancar() {
   const m = location.hash.match(/^#v=([\w-]+\.[\w-]+)/);
   if (m) resultado = { datos: m[1], abierto: false };
+  // Se cuenta con un nombre fijo: el link de cada persona nunca se manda.
+  contar(resultado ? '/resultado' : '/');
   pintarTodo();
   if (!resultado && window.crypto?.subtle && !yaVioLaBienvenida()) mostrarBienvenida();
 }
